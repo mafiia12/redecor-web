@@ -5,7 +5,9 @@
     'use strict';
     var stage = document.querySelector('[data-room]');
     var canvas = stage && stage.querySelector('canvas');
-    var ctx = canvas && canvas.getContext && canvas.getContext('2d');
+    // Drawn by the processor on purpose. Hundreds of small shapes per picture make a laptop's graphics chip stall the whole page.
+    var SOFT = { willReadFrequently: true };
+    var page = canvas && canvas.getContext && canvas.getContext('2d', SOFT), ctx = page;
     var steps = Array.prototype.slice.call(document.querySelectorAll('[data-room-step]'));
     if (!ctx || steps.length !== 3) { return; }
 
@@ -291,11 +293,8 @@
         });
     }
 
-    function draw(p) {
-        var w = canvas.clientWidth, h = canvas.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2);
-        if (!w || !h) { return; }
-        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
-        rise = ease(.1, .92, p); real = ease(1.1, 1.92, p);
+    /* The room itself, in the size of the canvas it is given */
+    function room(w, h, dpr) {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
         look(); fit(w, h); view.pen = clamp(view.k / 52, .7, 1.5);
         dimensions(); shell(); var near = tops();
@@ -308,11 +307,45 @@
             }
             if (s.plant) { leaves(s.plant); }
         });
-        near(); hang(); swatches(w, h);
+        near(); hang();
+    }
+
+    /* Once the room stands, only its colours change: two pictures are kept, the design and the finished room, and one fades into the other. */
+    var kept = {};
+    function keep(w, h, dpr) {
+        var size = [w, h, dpr].join();
+        if (kept.size === size) { return kept; }
+        var was = [rise, real]; kept = { size: size }; rise = 1;
+        [0, 1].forEach(function (finished) {
+            var c = document.createElement('canvas'); c.width = canvas.width; c.height = canvas.height;
+            ctx = c.getContext('2d', SOFT); real = finished; room(w, h, dpr); kept[finished] = c;
+        });
+        ctx = page; rise = was[0]; real = was[1];
+        return kept;
+    }
+
+    function measure() {
+        var w = canvas.clientWidth, h = canvas.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2);
+        if (!w || !h) { return null; }
+        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+        return [w, h, dpr];
+    }
+    function draw(p) {
+        var m = measure();
+        if (!m) { return; }
+        rise = ease(.1, .92, p); real = ease(1.1, 1.92, p);
+        if (rise < 1) { room(m[0], m[1], m[2]); } else {
+            var k = keep(m[0], m[1], m[2]);
+            ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height);
+            if (real < 1) { ctx.drawImage(k[0], 0, 0); }
+            if (real > 0) { ctx.globalAlpha = real; ctx.drawImage(k[1], 0, 0); ctx.globalAlpha = 1; }
+            ctx.setTransform(m[2], 0, 0, m[2], 0, 0);
+        }
+        swatches(m[0], m[1]);
     }
 
     /* Where the reader is: 0 at the first step, 1 at the second, 2 at the third */
-    var shown = 0, aim = 0, busy = false, now = -1;
+    var shown = 0, aim = 0, busy = false, now = -1, last = 0;
     function where() {
         // On a phone the drawing stays above the text, so a step begins when it reaches the drawing.
         var small = innerWidth < 900, eye = small ? stage.getBoundingClientRect().bottom + 24 : innerHeight * .52;
@@ -324,9 +357,10 @@
         now = i; stage.dataset.step = i + 1;
         steps.forEach(function (s, n) { s.classList.toggle('is-now', n === i); });
     }
-    function tick() {
-        shown += (aim - shown) * .16;
-        if (Math.abs(aim - shown) < .002) { shown = aim; busy = false; }
+    function tick(time) {
+        // Follows the scroll closely, at the same pace on every screen's refresh rate.
+        shown += (aim - shown) * (1 - Math.exp(-Math.min(50, time - (last || time - 16)) / 55)); last = time;
+        if (Math.abs(aim - shown) < .002) { shown = aim; busy = false; last = 0; }
         draw(shown);
         if (busy) { requestAnimationFrame(tick); }
     }
@@ -336,6 +370,8 @@
         if (!busy && Math.abs(aim - shown) > .002) { busy = true; requestAnimationFrame(tick); }
     }
     aim = where(); mark(Math.round(aim)); shown = still ? now : aim; draw(shown);
+    // The two pictures are made while nothing else is going on, so the scroll never waits for them.
+    if (!still) { (window.requestIdleCallback || function (f) { setTimeout(f, 600); })(function () { var m = measure(); if (m) { keep(m[0], m[1], m[2]); draw(shown); } }, { timeout: 4000 }); }
     addEventListener('scroll', move, { passive: true });
     addEventListener('resize', function () { move(); draw(shown); });
     if (document.fonts && document.fonts.ready) { document.fonts.ready.then(function () { draw(shown); }); }

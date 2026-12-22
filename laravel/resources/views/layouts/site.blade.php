@@ -40,6 +40,8 @@
 <script nonce="{{ request()->attributes->get('csp_nonce') }}">document.documentElement.className='js';try{if(localStorage.getItem('look')==='light')document.documentElement.dataset.theme='light'}catch(e){}</script>
 <script src="{{ $v('js/site.js') }}" defer></script>
 <script type="application/ld+json" nonce="{{ request()->attributes->get('csp_nonce') }}">{!! $seo->jsonLd() !!}</script>
+{{-- Resting on a link fetches that page early, so it opens at once. Only public pages, and browsers that don't know it skip it. --}}
+<script type="speculationrules" nonce="{{ request()->attributes->get('csp_nonce') }}">{"prefetch":[{"where":{"href_matches":["/","/ar","/ar/*","/projects","/projects/*","/services","/services/*","/clients","/about","/contact"]},"eagerness":"moderate"}]}</script>
 </head>
 <body @class(['over-hero' => $overHero, 'page-'.trim($__env->yieldContent('page', 'inner'))]) data-lang="{{ $locale }}">
 <a class="skip" href="#main">{{ copy_text('skip') }}</a>

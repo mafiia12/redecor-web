@@ -34,11 +34,11 @@ class Copy
 
     public static function flush(): void
     {
-        Cache::forget('copy_overrides');
+        Cache::memo()->forget('copy_overrides');
     }
 
     private static function overrides(): array
     {
-        return Cache::rememberForever('copy_overrides', fn () => CopyOverride::all(['key', 'value_en', 'value_ar'])->keyBy('key')->toArray());
+        return Cache::memo()->rememberForever('copy_overrides', fn () => CopyOverride::all(['key', 'value_en', 'value_ar'])->keyBy('key')->toArray());
     }
 }

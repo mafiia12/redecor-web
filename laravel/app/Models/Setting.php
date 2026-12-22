@@ -20,7 +20,7 @@ class Setting extends Model
     /** Saved value, or the default from config/redecor.php. */
     public static function get(string $key): mixed
     {
-        $all = Cache::rememberForever('settings', fn () => static::all()->pluck('value', 'key')->all());
+        $all = Cache::memo()->rememberForever('settings', fn () => static::all()->pluck('value', 'key')->all());
 
         return array_key_exists($key, $all) ? $all[$key] : config("redecor.defaults.{$key}");
     }
@@ -29,7 +29,7 @@ class Setting extends Model
     {
         $old = static::get($key);
         static::updateOrCreate(['key' => $key], ['value' => $value]);
-        Cache::forget('settings');
+        Cache::memo()->forget('settings');
         if ($old !== $value) {
             AuditLog::record('setting', 'Setting', ['key' => $key]);
         }

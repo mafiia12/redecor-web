@@ -11,6 +11,7 @@ use App\Models\Service;
 use App\Models\Setting;
 use App\Models\SiteImage;
 use App\Models\Testimonial;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class PublicSiteTest extends TestCase
@@ -100,6 +101,19 @@ class PublicSiteTest extends TestCase
         }
         $this->get('/projects')->assertSee('Open House');
         $this->get('/clients')->assertSee('Harbour Bank');
+    }
+
+    public function test_a_page_reads_its_texts_and_settings_from_the_database_only_once(): void
+    {
+        config(['cache.default' => 'database']);
+        $this->get('/ar')->assertOk();
+        DB::enableQueryLog();
+        foreach (['/ar', '/ar/projects'] as $page) {
+            $this->app->forgetScopedInstances(); // the next visitor
+            DB::flushQueryLog();
+            $this->get($page)->assertOk();
+            $this->assertLessThan(30, count(DB::getQueryLog()), "{$page} asks the database too often");
+        }
     }
 
     public function test_dark_is_the_default_look(): void
