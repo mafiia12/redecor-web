@@ -99,7 +99,7 @@ class SiteData
             $all = self::categories();
             $images = $all->filter(fn ($c) => self::mayShow($c->image))->mapWithKeys(fn ($c) => [$c->id => $c->image]);
             foreach ($all->reject(fn ($c) => $images->has($c->id)) as $c) {
-                $covers = $c->projects()->visible()->ordered()->with('photos.image')->limit(12)->get()->map(fn (Project $p) => $p->cover()?->image)->filter();
+                $covers = $c->projects()->visible()->ordered()->withCover()->limit(12)->get()->map(fn (Project $p) => $p->cover()?->image)->filter();
                 $images[$c->id] = $covers->first(fn (Image $i) => ! $images->contains('id', $i->id)) ?? $covers->first();
             }
 
@@ -111,14 +111,17 @@ class SiteData
     public static function homePair(): ?array
     {
         $pair = Setting::get('home_pair') ?? [];
-        $project = ($pair['project'] ?? null) ? Project::visible()->with('photos.image')->find($pair['project']) : null;
-        $project ??= Project::visible()->ordered()->with('photos.image')
+        $project = ($pair['project'] ?? null) ? Project::visible()->with('photos')->find($pair['project']) : null;
+        $project ??= Project::visible()->ordered()->with('photos')
             ->whereHas('photos', fn ($q) => $q->where('kind', 'render'))->whereHas('photos', fn ($q) => $q->where('kind', 'executed'))->first();
         if (! $project) {
             return null;
         }
         $render = $project->photos->firstWhere('id', $pair['render'] ?? null) ?? $project->gallery('render')->first();
         $executed = $project->photos->firstWhere('id', $pair['executed'] ?? null) ?? $project->gallery('executed')->first();
+
+        $render?->loadMissing('image');
+        $executed?->loadMissing('image');
 
         return $render && $executed ? compact('project', 'render', 'executed') : null;
     }

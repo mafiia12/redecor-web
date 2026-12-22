@@ -24,6 +24,20 @@
     });
     paintTheme();
 
+    /* The browser may prepare a page before it is opened. What belongs to the visit itself waits for that moment. */
+    function opened(then) {
+        if (d.prerendering) { d.addEventListener('prerenderingchange', then, { once: true }); } else { then(); }
+    }
+    // The look may have been changed after this page was prepared, or before coming back to it.
+    function relook() {
+        var look = null;
+        try { look = localStorage.getItem('look'); } catch (e) { return; /* private window */ }
+        if (look === 'light') { root.dataset.theme = 'light'; } else { delete root.dataset.theme; }
+        paintTheme();
+    }
+    if (d.prerendering) { opened(relook); }
+    addEventListener('pageshow', function (e) { if (e.persisted) { relook(); } });
+
     /* Header, and the logo that settles into it on the home page */
     var bar = $('#bar'), brand = bar && $('.brand', bar), hero = $('#hero'), over = body.classList.contains('over-hero') && hero;
     var last = scrollY, ticking = false;
@@ -89,12 +103,6 @@
             list.forEach(function (i) { if (i.isIntersecting) { i.target.classList.add('is-in'); seen.unobserve(i.target); } });
         }, { threshold: .25 });
         $$('.arch-frame').forEach(function (el) { el.classList.add('reveal'); seen.observe(el); });
-        var soft = new IntersectionObserver(function (list) {
-            list.forEach(function (i) { if (i.isIntersecting) { i.target.classList.add('is-in'); soft.unobserve(i.target); } });
-        }, { rootMargin: '0px 0px -6% 0px' });
-        $$('.tile-frame, .cat-frame, .shot').forEach(function (el) {
-            if (el.getBoundingClientRect().top > innerHeight) { el.classList.add('reveal'); soft.observe(el); }
-        });
     }
 
     /* WhatsApp button gives way to the form, the message box and the last rows of the footer */
@@ -217,7 +225,7 @@
         try { navigator.sendBeacon('/api/hit', new Blob([data], { type: 'application/json' })); } catch (e) { /* blocked */ }
     };
     if (!$('.preview-bar')) {
-        hit('pageview');
+        opened(function () { hit('pageview'); });
         d.addEventListener('click', function (e) { var a = e.target.closest('[data-hit]'); if (a) { hit(a.dataset.hit); } });
     }
 })();

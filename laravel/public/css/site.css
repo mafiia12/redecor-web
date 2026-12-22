@@ -107,7 +107,7 @@ body:not(.over-hero) main { padding-top: var(--bar); }
 .hero-photo, .hero-photo .photo { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hero-photo { z-index: -1; }
 .hero-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgb(20 14 10 / .78), rgb(20 14 10 / .1) 46%, rgb(20 14 10 / .22) 70%, rgb(20 14 10 / .5)); }
-.hero-photo .photo { animation: settle 2.4s var(--ease) both; }
+.hero-photo .photo { animation: settle 1.4s var(--ease) both; }
 @keyframes settle { from { transform: scale(1.06); } }
 .hero-text { width: 100%; padding: 0 var(--gut) clamp(28px, 4.5vw, 64px); display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 24px var(--gap); align-items: end; }
 .hero-text .h-display { max-width: 12ch; font-size: clamp(2.3rem, 4.9vw, 5rem); }
@@ -132,7 +132,7 @@ body:not(.over-hero) main { padding-top: var(--bar); }
 .sectors a:hover { text-decoration: underline; text-underline-offset: 7px; text-decoration-color: var(--brass); }
 .tile-link { display: grid; text-decoration: none; }
 .tile-frame { position: relative; overflow: hidden; margin-bottom: 18px; background: var(--line); }
-.tile-frame .photo { aspect-ratio: 4 / 3; transition: transform 1.1s var(--ease); }
+.tile-frame .photo { aspect-ratio: 4 / 3; transition: transform .6s var(--ease); }
 .tile-frame .badge { position: absolute; inset-block-start: 12px; inset-inline-start: 12px; }
 .tile-title { color: var(--head); font: 480 clamp(1.25rem, 1.75vw, 1.625rem)/1.25 var(--display); font-stretch: 112%; letter-spacing: -.01em; }
 :lang(ar) .tile-title { color: var(--head); letter-spacing: 0; line-height: 1.55; }
@@ -159,7 +159,7 @@ body:not(.over-hero) main { padding-top: var(--bar); }
 .arch { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .arch-half { display: block; text-decoration: none; }
 .arch-frame { display: block; container-type: inline-size; }
-.arch-frame .photo { aspect-ratio: 4 / 5; transition: transform 1.1s var(--ease); }
+.arch-frame .photo { aspect-ratio: 4 / 5; transition: transform .6s var(--ease); }
 .arch-start .photo { border-start-start-radius: 100cqw; }
 .arch-end .photo { border-start-end-radius: 100cqw; }
 .arch figcaption, .arch-label { display: block; padding-top: 14px; font-weight: 550; }
@@ -170,14 +170,16 @@ body:not(.over-hero) main { padding-top: var(--bar); }
 /* Services: four panels, the one you point at opens */
 .services { padding-bottom: var(--space); }
 .panels { display: flex; height: clamp(440px, 44vw, 700px); gap: 4px; }
-.panel { flex: 1 1 0; min-width: 0; transition: flex-grow .7s var(--ease); }
+.panel { flex: 1 1 0; min-width: 0; transition: flex-grow .45s var(--ease); contain: layout paint; }
 .panel a { position: relative; display: flex; align-items: flex-end; height: 100%; overflow: hidden; color: #fff; text-decoration: none; background: var(--walnut); }
 .panel .photo { position: absolute; inset: 0; height: 100%; }
+/* The photo always has the width of the open panel (2.1 shares), so opening one uncovers it and nothing is drawn again. */
+@media (min-width: 900px) { .panel .photo { inset: 0 auto 0 50%; width: calc(210vw / (var(--n) + 1.1)); max-width: none; transform: translateX(-50%); will-change: transform; } }
 .panel a::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgb(20 14 10 / .82), rgb(20 14 10 / .12) 62%); }
 .panel-text { position: relative; z-index: 1; padding: clamp(20px, 2.2vw, 36px); width: 100%; }
 .panel-name { display: block; font: 480 clamp(1.35rem, 2vw, 2rem)/1.15 var(--display); font-stretch: 112%; }
 :lang(ar) .panel-name { line-height: 1.5; }
-.panel-more { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .6s var(--ease), opacity .35s; }
+.panel-more { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .4s var(--ease), opacity .25s; }
 .panel-more > span { overflow: hidden; max-width: 46ch; }
 .panel-more > span::before { content: ""; display: block; height: 12px; }
 .panel:first-child { flex-grow: 2.1; }
@@ -327,7 +329,7 @@ body:not(.over-hero) main { padding-top: var(--bar); }
 .cats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gap); }
 .cat { display: grid; text-decoration: none; }
 .cat-frame { display: block; overflow: hidden; aspect-ratio: 1; background: var(--walnut); border-start-start-radius: min(38%, 150px); margin-bottom: 16px; }
-.cat-frame .photo { height: 100%; transition: transform 1.1s var(--ease); }
+.cat-frame .photo { height: 100%; transition: transform .6s var(--ease); }
 .cat-name { color: var(--head); font: 480 clamp(1.15rem, 1.7vw, 1.6rem)/1.25 var(--display); font-stretch: 112%; letter-spacing: -.01em; }
 :lang(ar) .cat-name { color: var(--head); letter-spacing: 0; line-height: 1.55; }
 .cat-count { color: var(--soft); }
@@ -361,14 +363,14 @@ body:not(.over-hero) main { padding-top: var(--bar); }
 .gallery .head p { color: var(--soft); }
 .row { display: flex; gap: var(--gap); margin-bottom: var(--gap); }
 .shot { flex: var(--a) 1 0; min-width: 0; overflow: hidden; cursor: zoom-in; }
-.shot .photo { transition: transform 1.1s var(--ease); }
+.shot .photo { transition: transform .6s var(--ease); }
 @media (hover: hover) { .shot:hover .photo { transform: scale(1.02); } }
 .row > .shot:only-child .photo { max-height: 94svh; object-fit: cover; }
 .ask { padding-bottom: var(--space); display: flex; flex-wrap: wrap; gap: 18px 36px; align-items: center; }
 .related { padding-bottom: var(--space); }
 .next { position: relative; background: var(--walnut); }
 .next-link { position: relative; display: flex; align-items: flex-end; min-height: clamp(340px, 46vw, 680px); color: #fff; text-decoration: none; overflow: hidden; }
-.next-link .photo { position: absolute; inset: 0; height: 100%; transition: transform 1.4s var(--ease); }
+.next-link .photo { position: absolute; inset: 0; height: 100%; transition: transform .7s var(--ease); }
 .next-link::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgb(20 14 10 / .8), rgb(20 14 10 / .16) 65%); }
 .next-link:hover .photo { transform: scale(1.03); }
 .next-text { position: relative; z-index: 1; padding: clamp(28px, 4.4vw, 72px) var(--gut); display: grid; gap: 8px; }
@@ -393,7 +395,7 @@ body:not(.over-hero) main { padding-top: var(--bar); }
 .service-row:nth-child(even) .service-photo { order: 2; }
 .service-row.no-photo { grid-template-columns: minmax(0, 1fr); }
 .service-photo { overflow: hidden; display: block; }
-.service-photo .photo { aspect-ratio: 4 / 3; transition: transform 1.1s var(--ease); }
+.service-photo .photo { aspect-ratio: 4 / 3; transition: transform .6s var(--ease); }
 .service-row:nth-child(odd) .service-photo { border-start-start-radius: min(24vw, 260px); }
 .service-row:nth-child(even) .service-photo { border-start-end-radius: min(24vw, 260px); }
 .service-text { display: grid; gap: 18px; justify-items: start; }
@@ -493,16 +495,13 @@ body:not(.over-hero) main { padding-top: var(--bar); }
 .error-logo .logo { width: 190px; height: auto; margin-bottom: 32px; }
 .error-links { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
 
-/* Sections arrive once, quietly. Without JavaScript, or with reduced motion, everything is simply there. */
-.js .reveal { opacity: 0; transition: opacity .9s var(--ease); }
-.js .reveal.is-in { opacity: 1; }
-.js .arch-frame.reveal { opacity: 1; }
-.js .arch-frame.reveal .photo { clip-path: inset(100% 0 0 0); transition: clip-path 1.2s var(--ease), transform 1.1s var(--ease); }
+/* The arch draws itself once. Every other photo is simply there, so scrolling never waits for a fade. */
+.js .arch-frame.reveal .photo { clip-path: inset(100% 0 0 0); transition: clip-path .8s var(--ease), transform .6s var(--ease); }
 .js .arch-frame.reveal.is-in .photo { clip-path: inset(0); }
 .js .arch-end .arch-frame.reveal .photo { transition-delay: .18s, 0s; }
 
 @view-transition { navigation: auto; }
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: .28s; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .16s; }
 
 @media (max-width: 1100px) {
     .foot-top { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -565,7 +564,6 @@ body:not(.over-hero) main { padding-top: var(--bar); }
 }
 @media (prefers-reduced-motion: reduce) {
     *, ::before, ::after { animation: none !important; transition: none !important; }
-    .js .reveal { opacity: 1; }
     .js .arch-frame.reveal .photo { clip-path: none; }
     @view-transition { navigation: none; }
 }

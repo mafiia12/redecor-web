@@ -1,4 +1,4 @@
-@props(['project', 'sizes' => '(min-width: 900px) 33vw, 100vw', 'eager' => false, 'heading' => 'h3'])
+@props(['project', 'sizes' => '(min-width: 1680px) 496px, (min-width: 900px) 30vw, (min-width: 600px) 46vw, 92vw', 'eager' => false, 'heading' => 'h3'])
 @php($cover = $project->cover())
 <article {{ $attributes->merge(['class' => 'tile']) }}>
     <a class="tile-link" href="{{ $project->url() }}">

@@ -35,4 +35,16 @@ class PhotoRows
 
         return $rows;
     }
+
+    /**
+     * How wide a photo is shown in its row, for the browser to choose the right file. The page stops growing at 1680px.
+     *
+     * @param  array<int, ProjectImage>  $row
+     */
+    public static function sizes(ProjectImage $photo, array $row): string
+    {
+        $share = $photo->image->aspect() / max(.1, array_sum(array_map(fn ($p) => $p->image->aspect(), $row)));
+
+        return '(min-width: 1800px) '.round(1680 * $share).'px, (min-width: 600px) '.round(93 * $share).'vw, 100vw';
+    }
 }

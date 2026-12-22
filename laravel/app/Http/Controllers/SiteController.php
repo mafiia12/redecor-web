@@ -20,7 +20,7 @@ class SiteController extends Controller
     {
         // Projects and clients are not shown here: each has its own page. Only the opening photo may come from a project.
         $hero = SiteData::slot('home-hero');
-        $fallback = $hero ? null : Project::visible()->ordered()->with('photos.image')->get()->sortByDesc('featured')->first(fn ($p) => $p->cover())?->cover();
+        $fallback = $hero ? null : Project::visible()->ordered()->withCover()->get()->sortByDesc('featured')->first(fn ($p) => $p->cover())?->cover();
 
         return view('site.home', [
             'seo' => Seo::page(copy_text('home.title'), copy_text('home.description'), 'home')->withImage($hero?->image),
@@ -33,7 +33,7 @@ class SiteController extends Controller
     public function projects(Request $request)
     {
         $filters = $this->filters($request);
-        $all = Project::visible()->ordered()->with(['photos.image', 'categories'])->get();
+        $all = Project::visible()->ordered()->withCover()->get();
         $found = $this->applyFilters($all, $filters);
 
         $seo = Seo::page(copy_text('projects.meta_title'), copy_text('projects.description'), 'projects')
@@ -54,7 +54,7 @@ class SiteController extends Controller
     {
         $category = Category::where('slug', $category)->where('is_visible', true)->firstOrFail();
         $filters = $this->filters($request);
-        $all = $category->projects()->visible()->ordered()->with(['photos.image', 'categories'])->get();
+        $all = $category->projects()->visible()->ordered()->withCover()->get();
 
         $seo = Seo::page(copy_text('projects.category_meta', ['category' => $category->t('name')]), copy_text('projects.category_description', ['intro' => $category->t('intro')]), 'projects.category', ['category' => $category->slug])
             ->withImage(SiteData::categoryImage($category))
@@ -80,11 +80,11 @@ class SiteController extends Controller
 
         $list = Project::visible()->ordered()->get(['id', 'slug', 'title_en', 'title_ar']);
         $at = $list->search(fn ($p) => $p->id === $model->id);
-        $next = $list->count() > 1 ? $list[($at + 1) % $list->count()]->load('photos.image') : null;
+        $next = $list->count() > 1 ? Project::withCover()->find($list[($at + 1) % $list->count()]->id) : null;
         $previous = $list->count() > 2 ? $list[($at - 1 + $list->count()) % $list->count()] : null;
         $related = Project::visible()->ordered()->whereKeyNot($model->id)
             ->whereHas('categories', fn ($q) => $q->whereIn('categories.id', $model->categories->pluck('id')))
-            ->with(['photos.image', 'categories'])->limit(12)->get()
+            ->withCover()->limit(12)->get()
             ->sortByDesc(fn ($p) => ($p->type === $model->type) * 2 + ($p->country === $model->country))
             ->reject(fn ($p) => $p->id === $next?->id)->take(3)->values();
 

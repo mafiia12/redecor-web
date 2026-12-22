@@ -298,6 +298,23 @@ async function roles(browser) {
     await guest.context().close();
 }
 
+/** A page the browser prepares before it is opened. This test browser never does so by itself, so its state is set by hand. */
+async function prepared(browser) {
+    const page = await open(browser, { viewport: { width: 1280, height: 800 } }), sent = [];
+    page.on('request', r => { if (r.url().endsWith('/api/hit')) { sent.push(r.postData()); } });
+    await page.addInitScript(() => { window.waiting = true; Object.defineProperty(document, 'prerendering', { get: () => window.waiting }); });
+    await page.goto(base + '/services');
+    await page.waitForTimeout(300);
+    check('a page prepared in advance is not counted as a visit', !sent.length, sent.join(' '));
+    await page.evaluate(() => { localStorage.setItem('look', 'light'); window.waiting = false; document.dispatchEvent(new Event('prerenderingchange')); });
+    await page.waitForTimeout(300);
+    check('opening it counts one visit', sent.length === 1 && sent[0].includes('pageview'), sent.join(' '));
+    check('opening it follows the look chosen in the meantime', await page.evaluate(() => document.documentElement.dataset.theme) === 'light');
+    check('every photo is simply there, without a fade', await page.goto(base + '/projects') && await page.evaluate(() => [...document.querySelectorAll('.tile-frame')].every(e => getComputedStyle(e).opacity === '1')));
+    check('prepared pages have no errors', !page.problems.length, page.problems.join(' | '));
+    await page.context().close();
+}
+
 (async () => {
     for (const d of ['app/public', 'app/private', 'framework/cache/data', 'framework/sessions', 'framework/views', 'logs']) { fs.mkdirSync(path.join(work, 'storage', d), { recursive: true }); }
     if (shots) { fs.mkdirSync(shots, { recursive: true }); }
@@ -315,7 +332,7 @@ async function roles(browser) {
             for (const size of Object.keys(SIZES)) { jobs.push([`${lang} ${size}`, () => everyPage(browser, lang, size)]); }
             jobs.push([`${lang} menu`, () => menuAndTheme(browser, lang)], [`${lang} gallery`, () => gallery(browser, lang)]);
         }
-        jobs.push(['links', () => links(browser)], ['roles', () => roles(browser)]);
+        jobs.push(['links', () => links(browser)], ['roles', () => roles(browser)], ['prepared', () => prepared(browser)]);
         // The panel comes last because it reads what the forms sent.
         const after = [['form en', () => enquiry(browser, 'en', 'desktop')], ['form ar', () => enquiry(browser, 'ar', 'phone')], ['form plain', () => enquiry(browser, 'en', 'tablet', false)]];
         const only = process.env.ONLY && new RegExp(process.env.ONLY), lane = async list => { for (let j; (j = list.shift());) { if (!only || only.test(j[0])) { await step(j[0], j[1]); } } };

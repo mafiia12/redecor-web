@@ -76,6 +76,14 @@ class Project extends Model
         return $q->orderBy('sort_order')->orderBy('id');
     }
 
+    /** For lists of projects: loads each project's cover and leaves its other photos in the database. */
+    public function scopeWithCover(Builder $q): Builder
+    {
+        return $q->with(['photos' => fn ($photos) => $photos->with('image')->where(fn ($w) => $w->where('is_cover', true)
+            ->orWhereNotExists(fn ($other) => $other->from('project_images as other')->whereColumn('other.project_id', 'project_images.project_id')->where('other.is_cover', true))),
+        ]);
+    }
+
     public function cover(): ?ProjectImage
     {
         return $this->photos->firstWhere('is_cover', true) ?? $this->photos->first();

@@ -6,12 +6,14 @@ use App\Models\Approval;
 use App\Models\Category;
 use App\Models\Client;
 use App\Models\CopyOverride;
+use App\Models\Image;
 use App\Models\PreviewLink;
 use App\Models\Service;
 use App\Models\Setting;
 use App\Models\SiteImage;
 use App\Models\Testimonial;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
 class PublicSiteTest extends TestCase
@@ -114,6 +116,22 @@ class PublicSiteTest extends TestCase
             $this->get($page)->assertOk();
             $this->assertLessThan(30, count(DB::getQueryLog()), "{$page} asks the database too often");
         }
+    }
+
+    public function test_a_list_of_projects_loads_only_their_covers(): void
+    {
+        $photos = $this->live($this->project('Open House', photos: 6))->photos()->pluck('image_id')->all();
+        $loaded = [];
+        Event::listen('eloquent.retrieved: '.Image::class, function (Image $image) use (&$loaded) {
+            $loaded[] = $image->id;
+        });
+        $this->get('/projects/category/hospitality')->assertOk()->assertSee('Open House');
+        $this->assertSame([$photos[0]], array_values(array_unique(array_intersect($photos, $loaded))), 'a category page');
+
+        // This page also shows one design next to its execution.
+        $loaded = [];
+        $this->get('/projects')->assertOk()->assertSee('Open House');
+        $this->assertEqualsCanonicalizing([$photos[0], $photos[1]], array_unique(array_intersect($photos, $loaded)), 'the projects page');
     }
 
     public function test_dark_is_the_default_look(): void

@@ -88,7 +88,7 @@
                     @foreach ($row as $photo)
                         @php($n++)
                         <a class="shot" href="{{ $photo->image->url(3000) }}" data-shot data-caption="{{ $photo->t('caption') }}" style="--a:{{ round($photo->image->aspect(), 4) }}" aria-label="{{ copy_text('project.open_photo', ['i' => $n, 'n' => $total]) }}@if ($photo->alt()), {{ $photo->alt() }}@endif">
-                            <x-photo :image="$photo->image" :alt="$photo->alt()" sizes="(min-width: 700px) {{ (int) round(92 * $photo->image->aspect() / max(1, collect($row)->sum(fn ($p) => $p->image->aspect()))) }}vw, 100vw" :width="1280" />
+                            <x-photo :image="$photo->image" :alt="$photo->alt()" sizes="{{ PhotoRows::sizes($photo, $row) }}" :width="1280" />
                         </a>
                     @endforeach
                 </div>
