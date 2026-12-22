@@ -3,7 +3,7 @@
     use App\Support\SiteData;
     $l = app()->getLocale();
     $wide = SiteData::slot('about-wide');
-    $detail = SiteData::slot('about-detail');
+    $detail = SiteData::slot('about-hero');
 @endphp
 @section('content')
 <div class="wrap page-head">
@@ -26,7 +26,7 @@
 <section class="wrap scope">
     <div class="scope-head"><h2 class="h-section">{{ copy_text('about.divisions_title') }}</h2></div>
     <dl class="scope-list">
-        @foreach ([1, 2, 3, 4] as $i)<div><dt>{{ copy_text("about.division{$i}_title") }}</dt><dd>{{ copy_text("about.division{$i}_text") }}</dd></div>@endforeach
+        @foreach ([1 => 'design', 2 => 'execution', 3 => 'contracting', 4 => 'bd'] as $i => $team_slot)<div>@if ($p = SiteData::slot("division-{$team_slot}"))<x-photo :image="$p->image" :alt="$p->alt()" :position="$p->position()" sizes="(min-width: 900px) 30vw, 100vw" :width="960" />@endif<dt>{{ copy_text("about.division{$i}_title") }}</dt><dd>{{ copy_text("about.division{$i}_text") }}</dd></div>@endforeach
     </dl>
 </section>
 @if ($team->isNotEmpty())

@@ -17,6 +17,7 @@
         <div class="scope-head">
             <h2 class="h-section">{{ $sec["title_{$l}"] ?: $sec['title_en'] }}</h2>
             @if ($t = ($sec["text_{$l}"] ?? '' ?: $sec['text_en'] ?? ''))<p>{{ $t }}</p>@endif
+            @if ($p = \App\Support\SiteData::slot('service-'.($sec['anchor'] ?? '')))<x-photo :image="$p->image" :alt="$p->alt()" :position="$p->position()" sizes="(min-width: 900px) 33vw, 100vw" :width="960" />@endif
         </div>
         <dl class="scope-list">
             @foreach ($sec['items'] ?? [] as $it)

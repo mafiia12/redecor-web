@@ -18,6 +18,7 @@
         'area' => $model->area_m2 ? number_format($model->area_m2).' '.copy_text('project.m2') : null,
         'stage' => $model->stage ? __("site.stages.{$model->stage}") : null,
     ]);
+    [$ownFacts, $details] = \App\Support\Prose::factsAndText((string) $model->t('details'));
     $n = 0;
 @endphp
 @section('wa', copy_text('whatsapp.about', ['subject' => $subject.' '.$model->url()]))
@@ -39,12 +40,17 @@
                 @foreach ($facts as $key => $value)
                     <div><dt>{{ copy_text("project.{$key}") }}</dt><dd>@if (is_array($value))@foreach ($value as $v)<a href="{{ $v['url'] }}">{{ $v['text'] }}</a>@if (! $loop->last)<br>@endif @endforeach @else{{ $value }}@endif</dd></div>
                 @endforeach
+                @foreach ($ownFacts as [$label, $value])<div><dt>{{ $label }}</dt><dd>{{ $value }}</dd></div>@endforeach
             </dl>
         </section>
         <div class="case-story">
             <h2 class="h-section">{{ copy_text('project.overview') }}</h2>
-            @foreach (preg_split('/\n{2,}/', trim($model->t('story') ?: $model->t('summary'))) as $para)@if ($para !== '')<p class="lead">{{ $para }}</p>@endif @endforeach
-            @foreach (preg_split('/\n{2,}/', trim((string) $model->t('details'))) as $para)@if ($para !== '')<p>{{ $para }}</p>@endif @endforeach
+            @foreach (\App\Support\Prose::blocks((string) ($model->t('story') ?: $model->t('summary'))) as [$tag, $text])
+                @if ($tag === 'h')<h3 class="h-small">{{ $text }}</h3>@else<p class="lead">{{ $text }}</p>@endif
+            @endforeach
+            @foreach (\App\Support\Prose::blocks($details) as [$tag, $text])
+                @if ($tag === 'h')<h3 class="h-small">{{ $text }}</h3>@else<p>{{ $text }}</p>@endif
+            @endforeach
             @if ($model->highlights)
                 <h3 class="h-small">{{ copy_text('project.contribution') }}</h3>
                 <ul class="did">

@@ -33,6 +33,9 @@ class EnquiryMailer
             report($e);
             // The server's answer can contain the user name, so only its type is shown in the panel.
             $enquiry->update(['notify_status' => 'failed', 'notify_attempts' => $enquiry->notify_attempts + 1, 'notify_error' => class_basename($e)]);
+            if ($enquiry->notify_attempts >= self::MAX_ATTEMPTS) {
+                OpsAlert::send('notification-failed', "Enquiry {$enquiry->reference} could not be e-mailed. Check the SMTP settings.");
+            }
 
             return false;
         }

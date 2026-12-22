@@ -30,3 +30,6 @@ Thumbs.db
 /public/media
 /storage/app/installed.lock
 /storage/app/install.key
+/public/css/filament
+/public/js/filament
+/public/fonts/filament

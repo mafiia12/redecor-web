@@ -15,7 +15,12 @@ return [
     'digest_to' => array_values(array_filter(array_map('trim', explode(',', (string) env('ENQUIRY_DIGEST_TO', ''))))),
     'digest_at' => env('ENQUIRY_DIGEST_AT', '08:30'),
 
+    // Must stay outside the web folder. Empty means storage/app/backups.
+    'backup_dir' => env('BACKUP_DIR', ''),
+
     'clamav_socket' => env('CLAMAV_SOCKET', ''),
+    'alert_webhook_url' => env('ALERT_WEBHOOK_URL', ''),
+    'health_token' => env('HEALTH_TOKEN', ''),
 
     'languages' => ['en', 'ar'],
     'countries' => ['eg', 'qa', 'sa'],
@@ -55,13 +60,13 @@ return [
     'slots' => [
         'home-hero' => 'الرئيسية: صورة الغلاف الكبيرة (عرضية)',
         'home-hero-mobile' => 'الرئيسية: صورة الغلاف للموبايل (طولية، اختيارية)',
-        'projects-hero' => 'صفحة المشاريع: صورة الخلفية',
+        'projects-hero' => 'صفحة المشاريع: صورة عريضة فوق الأقسام (اختيارية)',
         'about-hero' => 'صفحة من نحن: الصورة الطويلة',
         'about-wide' => 'صفحة من نحن: صورة عرضية',
-        'contact-hero' => 'صفحة تواصل معنا',
-        'how-we-work-1' => 'طريقة العمل: التخطيط والميزانية',
-        'how-we-work-2' => 'طريقة العمل: التصميم والتطوير',
-        'how-we-work-3' => 'طريقة العمل: التنفيذ والتسليم',
+        'contact-hero' => 'صفحة تواصل معنا: صورة جنب النموذج (اختيارية)',
+        'how-we-work-1' => 'طريقة العمل 1: التخطيط والميزانية (التلاتة بيظهروا مع بعض)',
+        'how-we-work-2' => 'طريقة العمل 2: التصميم والتطوير',
+        'how-we-work-3' => 'طريقة العمل 3: التنفيذ والتسليم',
         'service-supply' => 'قسم المشتريات والتوريد داخل صفحة Fit-out',
         'division-design' => 'أقسامنا: التصميم الداخلي',
         'division-execution' => 'أقسامنا: التنفيذ والتشطيبات',

@@ -33,6 +33,9 @@ class SecurityHeaders
         if ($isStaff || $request->getHost() !== config('redecor.primary_host') || $request->attributes->get('previewing')) {
             $headers['X-Robots-Tag'] = 'noindex, nofollow';
         }
+        if ($isStaff || $request->attributes->get('previewing')) {
+            $headers['Cache-Control'] = 'no-store, private';
+        }
         foreach ($headers as $name => $value) {
             $response->headers->set($name, $value);
         }

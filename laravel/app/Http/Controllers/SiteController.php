@@ -61,7 +61,7 @@ class SiteController extends Controller
         $filters = $this->filters($request);
         $all = $category->projects()->visible()->ordered()->with(['photos.image', 'categories'])->get();
 
-        $seo = Seo::page(copy_text('projects.category_meta', ['category' => $category->t('name')]), $category->t('intro'), 'projects.category', ['category' => $category->slug])
+        $seo = Seo::page(copy_text('projects.category_meta', ['category' => $category->t('name')]), copy_text('projects.category_description', ['intro' => $category->t('intro')]), 'projects.category', ['category' => $category->slug])
             ->withImage(SiteData::categoryImage($category))
             ->withCrumbs([[copy_text('nav.home'), lroute('home')], [copy_text('nav.projects'), lroute('projects')], [$category->t('name'), $category->url()]]);
         if (array_filter($filters) || $all->isEmpty()) {
@@ -93,7 +93,11 @@ class SiteController extends Controller
             ->sortByDesc(fn ($p) => ($p->type === $model->type) * 2 + ($p->country === $model->country))
             ->reject(fn ($p) => $p->id === $next?->id)->take(3)->values();
 
-        $description = $model->t('seo_description') ?: $model->t('tagline') ?: $model->t('summary') ?: implode(', ', array_filter([$model->t('title'), $model->t('scope'), $model->place()]));
+        $description = $model->t('seo_description') ?: $model->t('tagline') ?: $model->t('summary');
+        if (mb_strlen($description) < 60) {
+            $facts = comma([$model->t('scope'), __("site.types.{$model->type}"), $model->place()]);
+            $description = trim(rtrim($description, '.').'. '.copy_text('project.meta_facts', ['title' => $model->t('title'), 'facts' => $facts]), '. ').'.';
+        }
         $crumbs = [[copy_text('nav.home'), lroute('home')], [copy_text('nav.projects'), lroute('projects')]];
         if ($primary) {
             $crumbs[] = [$primary->t('name'), $primary->url()];

@@ -103,9 +103,11 @@
 
 <section class="how wrap" aria-labelledby="how-title">
     <h2 class="h-section" id="how-title">{{ copy_text('home.how_title') }}</h2>
+    {{-- Photos appear here only when all three are chosen, so the columns stay level. --}}
+    @php($stepPhotos = collect([1, 2, 3])->map(fn ($i) => SiteData::slot("how-we-work-{$i}"))->filter())
     <ol class="steps">
         @foreach ([1, 2, 3] as $i)
-            <li><span class="step-n" aria-hidden="true">{{ $i }}</span><h3 class="h-small">{{ copy_text("how.step{$i}_title") }}</h3><p>{{ copy_text("how.step{$i}_text") }}</p></li>
+            <li>@if ($stepPhotos->count() === 3)<x-photo :image="$stepPhotos[$i - 1]->image" :alt="$stepPhotos[$i - 1]->alt()" :position="$stepPhotos[$i - 1]->position()" sizes="(min-width: 900px) 24vw, 100vw" :width="960" />@endif<span class="step-n" aria-hidden="true">{{ $i }}</span><h3 class="h-small">{{ copy_text("how.step{$i}_title") }}</h3><p>{{ copy_text("how.step{$i}_text") }}</p></li>
         @endforeach
     </ol>
 </section>

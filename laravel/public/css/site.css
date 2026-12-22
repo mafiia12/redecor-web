@@ -359,6 +359,8 @@ body:not(.over-hero) main { padding-top: var(--bar); }
 .scope-head p { color: var(--soft); max-width: 36ch; }
 .scope-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--gap); }
 .scope-list > div { border-top: 1px solid var(--line); padding-block: 20px 30px; }
+.steps .photo, .scope-head .photo, .scope-list .photo, .contact-side > .photo { aspect-ratio: 4 / 3; }
+.scope-list .photo { margin-bottom: 18px; }
 .scope-list dt { font: 480 1.25rem/1.4 var(--display); font-stretch: 108%; margin-bottom: 6px; }
 .scope-list dd { color: var(--soft); max-width: 42ch; }
 .others { padding-bottom: var(--space); display: grid; gap: 20px; }

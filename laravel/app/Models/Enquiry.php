@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 
 class Enquiry extends Model
 {
@@ -14,6 +15,12 @@ class Enquiry extends Model
     protected $guarded = [];
 
     protected $casts = ['next_follow_up' => 'date', 'notified_at' => 'datetime', 'area_m2' => 'float'];
+
+    protected static function booted(): void
+    {
+        // Deleting a request removes the visitor's files as well as the row.
+        static::deleting(fn (Enquiry $e) => Storage::disk('local')->delete($e->attachments()->get()->map->storagePath()->all()));
+    }
 
     public function assignee(): BelongsTo
     {

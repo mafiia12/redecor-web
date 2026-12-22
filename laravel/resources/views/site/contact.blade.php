@@ -66,6 +66,7 @@
     </div>
 
     <aside class="contact-side">
+        @if ($p = SiteData::slot('contact-hero'))<x-photo :image="$p->image" :alt="$p->alt()" :position="$p->position()" sizes="(min-width: 900px) 33vw, 100vw" :width="960" />@endif
         <a class="wa-box" href="{{ SiteData::whatsapp($about ? copy_text('whatsapp.about', ['subject' => $about->t('title')]) : copy_text('whatsapp.hello')) }}" target="_blank" rel="noopener" data-hit="whatsapp">
             <x-social-icon name="whatsapp" width="34" height="34" /><span><strong>{{ copy_text('whatsapp.button') }}</strong><span class="sr-only"> {{ copy_text('footer.opens_new') }}</span></span></a>
         @foreach (SiteData::offices() as $o)

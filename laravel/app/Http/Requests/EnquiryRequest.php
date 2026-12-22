@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Services\AttachmentInspector;
+use App\Services\OpsAlert;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\RateLimiter;
@@ -127,6 +128,7 @@ class EnquiryRequest extends FormRequest
             [$type, $problem] = $inspector->inspect($file->getRealPath());
             $scan = $problem === null ? $inspector->scan($file->getRealPath()) : ['', ''];
             if ($scan[0] === 'infected') {
+                OpsAlert::send('attachment-infected', 'A file sent with the contact form was refused by the virus scanner.');
                 $problem = 'infected';
             }
             if ($problem !== null) {

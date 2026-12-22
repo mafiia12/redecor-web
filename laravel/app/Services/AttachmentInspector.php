@@ -32,7 +32,6 @@ class AttachmentInspector
         $head = (string) file_get_contents($path, false, null, 0, 4096);
 
         return match (true) {
-            str_contains(substr($head, 0, 1024), '%PDF-') => ['pdf', null],
             str_starts_with($head, "\xFF\xD8\xFF") => @getimagesize($path) ? ['jpg', null] : [null, 'broken'],
             str_starts_with($head, "\x89PNG\r\n\x1A\n") => @getimagesize($path) ? ['png', null] : [null, 'broken'],
             (bool) preg_match('/^AC10[0-9]{2}/', $head) => ['dwg', null],
@@ -41,6 +40,8 @@ class AttachmentInspector
             str_starts_with($head, "PK\x03\x04") => $this->zip($path),
             str_starts_with($head, 'MZ'), str_starts_with($head, "\x7FELF"), str_starts_with($head, '#!') => [null, 'executable'],
             $this->looksLikeDxf($head) => ['dxf', null],
+            // Last of all: some PDFs start with a few stray bytes, but a ZIP or a program that merely contains this text is not a PDF.
+            str_contains(substr($head, 0, 1024), '%PDF-') => ['pdf', null],
             default => [null, 'type'],
         };
     }

@@ -11,6 +11,7 @@
     <p class="lead">{{ $category ? $category->t('intro') : copy_text('projects.intro') }}</p>
 </div>
 
+@if (! $category && $hero = SiteData::slot('projects-hero'))<figure class="case-cover"><x-photo :image="$hero->image" :alt="$hero->alt()" :position="$hero->position()" sizes="100vw" :eager="true" /></figure>@endif
 <div class="wrap"><x-category-boxes :current="$category" /></div>
 
 <section class="wrap listing" id="list" aria-labelledby="list-title">

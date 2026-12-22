@@ -24,4 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+        $exceptions->report(function (Throwable $e): void {
+            \App\Services\OpsAlert::send('server-error', class_basename($e).(app()->runningInConsole() ? ' in a scheduled task' : ' on /'.request()->path()));
+        });
     })->create();

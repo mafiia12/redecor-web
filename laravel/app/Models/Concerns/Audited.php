@@ -16,7 +16,7 @@ trait Audited
 
     public function auditableChanges(array $changes): array
     {
-        unset($changes['updated_at'], $changes['created_at'], $changes['id'], $changes['remember_token'], $changes['last_login_at']);
+        unset($changes['updated_at'], $changes['created_at'], $changes['id'], $changes['remember_token'], $changes['last_login_at'], $changes['token_hash'], $changes['stored_name'], $changes['evidence_file']);
         if (array_key_exists('password', $changes)) {
             $changes['password'] = '[changed]';
         }

@@ -11,7 +11,7 @@ class Image extends Model
 
     protected $casts = ['widths' => 'array'];
 
-    protected $attributes = ['widths' => '[]'];
+    protected $attributes = ['widths' => '[]', 'format' => 'webp'];
 
     public function path(int $width): string
     {
