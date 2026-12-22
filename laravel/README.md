@@ -4,6 +4,9 @@ Public site in English (`/`) and Arabic (`/ar`), and an Arabic staff panel (`/ad
 PHP 8.3+, MySQL 8 or MariaDB 10.6+, Laravel 13, Filament 5. The server needs no Node, Python or Docker.
 The design is Blade, one hand-written stylesheet and one small script, so there is no build step to break.
 
+This folder and `deploy/cpanel` are the whole system. Nothing in them reads, builds or runs the previous website
+(`frontend`, `backend`, `tools`), and CI deletes those folders before it tests and packages this one.
+
 ## Run it locally
 
 ```bash

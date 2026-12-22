@@ -31,6 +31,9 @@ jobs:
       DB_PASSWORD: ci
     steps:
       - uses: actions/checkout@v4
+      - name: Nothing here may need the previous website
+        working-directory: ${{ github.workspace }}
+        run: rm -rf backend frontend tools Dockerfile docker-compose*.yml
       - uses: shivammathur/setup-php@v2
         with: { php-version: "8.3", extensions: "gd, intl, zip, bcmath, pdo_mysql, pdo_sqlite", coverage: none }
       - run: composer install --prefer-dist --no-progress --no-interaction
@@ -52,6 +55,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Nothing here may need the previous website
+        working-directory: ${{ github.workspace }}
+        run: rm -rf backend frontend tools Dockerfile docker-compose*.yml
       - uses: shivammathur/setup-php@v2
         with: { php-version: "8.3", extensions: "gd, intl, zip, bcmath, pdo_mysql", coverage: none }
       - run: deploy/cpanel/build.sh redecor-web laravel --out "$RUNNER_TEMP/release"

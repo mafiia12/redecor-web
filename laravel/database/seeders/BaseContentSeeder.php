@@ -130,10 +130,10 @@ class BaseContentSeeder extends Seeder
         $number = '+20 10 06602371';
 
         return [
-            ['country' => 'eg', 'address_en' => "14 Abdel Qawy Ahmed St., off Shehab St.\nMohandessin, Giza, Egypt",
-                'address_ar' => "١٤ شارع عبد القوي أحمد، متفرع من شارع شهاب\nالمهندسين، الجيزة، مصر",
+            ['country' => 'eg', 'address_en' => "31 Lebanon St.\nMohandessin, Giza, Egypt",
+                'address_ar' => "٣١ شارع لبنان\nالمهندسين، الجيزة، مصر",
                 'phone' => $number, 'whatsapp' => $number, 'email' => 'info@redecorgroup.com',
-                'maps_url' => 'https://www.google.com/maps?q=30.057389,31.199167', 'is_visible' => true],
+                'maps_url' => 'https://www.google.com/maps/search/?api=1&query=31+Lebanon+St%2C+Mohandessin%2C+Giza%2C+Egypt', 'is_visible' => true],
             // Address still unknown: it stays hidden until someone completes it.
             ['country' => 'qa', 'address_en' => '', 'address_ar' => '', 'is_visible' => false],
         ];
