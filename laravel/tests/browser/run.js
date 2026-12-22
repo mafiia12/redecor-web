@@ -115,7 +115,7 @@ async function menuAndTheme(browser, lang) {
     check(`${lang} Tab stays inside the menu`, await page.evaluate(() => !!document.activeElement.closest('#menu')));
     await page.keyboard.press('Escape');
     check(`${lang} Escape closes it and returns to the button`, await page.locator('#menu').isHidden() && await page.evaluate(() => document.activeElement.id === 'menu-open'));
-    await page.click('#menu-open'); await page.click('.menu-clients');
+    await page.click('#menu-open'); await page.click('.menu-clients'); await page.waitForURL('**/clients').catch(() => {});
     check(`${lang} the clients box leads to the clients page`, page.url().endsWith('/clients') && await page.locator('main img').count() >= 5);
     check(`${lang} a client without permission stays hidden`, !(await page.content()).includes(lang === 'ar' ? 'عميل 6' : 'Client 6'));
 
