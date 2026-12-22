@@ -1,0 +1,59 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Concerns\Approvable;
+use App\Models\Concerns\Audited;
+use App\Support\Visibility;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Client extends Model
+{
+    use Approvable, Audited;
+
+    public const APPROVAL_SUBJECT = 'client';
+
+    public const REQUIRED_APPROVAL = 'logo_usage_permission';
+
+    public const PERMISSION_COLUMN = 'logo_permission';
+
+    protected $guarded = [];
+
+    protected $casts = ['published' => 'boolean'];
+
+    public function logo(): BelongsTo
+    {
+        return $this->belongsTo(Image::class, 'logo_image_id');
+    }
+
+    public function projects(): HasMany
+    {
+        return $this->hasMany(Project::class);
+    }
+
+    public function displayName(?string $locale = null): string
+    {
+        return ($locale ?? app()->getLocale()) === 'ar' && $this->name_ar !== '' ? $this->name_ar : $this->name;
+    }
+
+    /** What the current visitor may see: approved logos, or everything real while previewing. */
+    public function scopeVisible(Builder $q): Builder
+    {
+        $q->whereNotNull('logo_image_id')->where('name', 'not like', '%[%');
+        if (Visibility::previewing()) {
+            return $q;
+        }
+
+        return $q->publiclyVisible();
+    }
+
+    public function scopePubliclyVisible(Builder $q): Builder
+    {
+        $q->whereNotNull('logo_image_id')->where('name', 'not like', '%[%')->where('published', true);
+
+        return config('redecor.enforce_approvals') ? $q->where('logo_permission', 'approved') : $q;
+    }
+}
