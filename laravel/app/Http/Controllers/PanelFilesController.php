@@ -93,7 +93,7 @@ class PanelFilesController extends Controller
 
     public function photoMap()
     {
-        return response()->streamDownload(fn () => print("filename,project_slug,order,kind,is_cover,alt_en,alt_ar\n"), 'redecor-photo-map.csv', ['Content-Type' => 'text/csv']);
+        return response()->streamDownload(fn () => print ("filename,project_slug,order,kind,is_cover,alt_en,alt_ar\n"), 'redecor-photo-map.csv', ['Content-Type' => 'text/csv']);
     }
 
     private function send(string $path, string $name)

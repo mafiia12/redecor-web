@@ -56,8 +56,8 @@ class Backup
                 DB::statement('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
             }
             DB::transaction(function () use ($out, $pdo) {
-                gzwrite($out, "-- RE DECOR & MORE database backup, ".now()->toIso8601String()."\n");
-                foreach (["SET NAMES utf8mb4", "SET time_zone = '+00:00'", 'SET FOREIGN_KEY_CHECKS = 0'] as $sql) {
+                gzwrite($out, '-- RE DECOR & MORE database backup, '.now()->toIso8601String()."\n");
+                foreach (['SET NAMES utf8mb4', "SET time_zone = '+00:00'", 'SET FOREIGN_KEY_CHECKS = 0'] as $sql) {
                     gzwrite($out, $sql.self::END);
                 }
                 foreach ($this->tables() as $table) {

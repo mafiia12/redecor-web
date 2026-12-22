@@ -41,6 +41,15 @@ class LegacyImport
         'service-project-management' => ['project-management', 'image_id'], 'service-project-management-hero' => ['project-management', 'hero_image_id'],
     ];
 
+    /** Columns that were added over time, with what a database from before that update means by leaving them out. */
+    private const LATER_COLUMNS = [
+        'users' => ['role' => 'admin'],
+        'images' => ['sha256' => null],
+        'projects' => ['tagline_en' => '', 'tagline_ar' => '', 'story_en' => '', 'story_ar' => '', 'details_en' => '', 'details_ar' => '', 'client_name' => '', 'logo_image_id' => null],
+        'project_images' => ['kind' => null, 'focal_x' => null, 'focal_y' => null, 'alt_en' => '', 'alt_ar' => '', 'quality_override_by' => null, 'quality_override_at' => null],
+        'enquiries' => ['notify_status' => 'legacy', 'notify_attempts' => 0, 'notified_at' => null, 'assigned_to_id' => null, 'next_follow_up' => null, 'source_page' => null],
+    ];
+
     private PDO $old;
 
     /** @var array<string, int> */
@@ -466,7 +475,12 @@ class LegacyImport
 
     private function rows(string $table, string $where = '1 = 1', string $order = 'id'): array
     {
-        return $this->has($table) ? $this->old->query("SELECT * FROM \"{$table}\" WHERE {$where} ORDER BY {$order}")->fetchAll() : [];
+        if (! $this->has($table)) {
+            return [];
+        }
+        $rows = $this->old->query("SELECT * FROM \"{$table}\" WHERE {$where} ORDER BY {$order}")->fetchAll();
+
+        return array_map(fn ($r) => $r + (self::LATER_COLUMNS[$table] ?? []), $rows);
     }
 
     private function has(string $table): bool

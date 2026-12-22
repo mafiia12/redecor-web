@@ -11,6 +11,7 @@ use App\Services\BulkPhotos;
 use App\Services\ProjectImporter;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\File;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\After;
 use Tests\TestCase;
@@ -29,7 +30,7 @@ class BulkWorkTest extends TestCase
     #[After]
     protected function clean(): void
     {
-        \Illuminate\Support\Facades\File::deleteDirectory(sys_get_temp_dir().'/rd-bulk-'.getmypid());
+        File::deleteDirectory(sys_get_temp_dir().'/rd-bulk-'.getmypid());
     }
 
     /** Kept until the test ends: the file disappears with the object. */

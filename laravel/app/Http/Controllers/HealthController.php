@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Enquiry;
 use App\Services\Backup;
+use App\Services\EnquiryMailer;
 use App\Services\Readiness;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -33,7 +34,7 @@ class HealthController extends Controller
         if ($token !== '' && hash_equals($token, (string) $request->header('X-Health-Token'))) {
             $latest = Backup::all()[0]['time'] ?? null;
             $checks += [
-                'cron' => $checks['database'] && Readiness::system()['cron']['ok'], 'mail_configured' => app(\App\Services\EnquiryMailer::class)->configured(),
+                'cron' => $checks['database'] && Readiness::system()['cron']['ok'], 'mail_configured' => app(EnquiryMailer::class)->configured(),
                 'failed_notifications' => $failed ?? null, 'last_backup_hours' => $latest ? round((time() - $latest) / 3600, 1) : null,
             ];
 

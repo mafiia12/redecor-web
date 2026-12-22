@@ -6,13 +6,14 @@ use App\Services\AttachmentInspector;
 use App\Services\OpsAlert;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class EnquiryRequest extends FormRequest
 {
-    /** @var array<int, array{file: \Illuminate\Http\UploadedFile, type: string, scan: array{0: string, 1: string}}> */
+    /** @var array<int, array{file: UploadedFile, type: string, scan: array{0: string, 1: string}}> */
     public array $accepted = [];
 
     public function authorize(): bool

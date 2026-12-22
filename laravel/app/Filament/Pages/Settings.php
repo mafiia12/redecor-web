@@ -2,7 +2,6 @@
 
 namespace App\Filament\Pages;
 
-use App\Filament\Support\Ui;
 use App\Mail\EnquiryDigest;
 use App\Models\Enquiry;
 use App\Models\Project;

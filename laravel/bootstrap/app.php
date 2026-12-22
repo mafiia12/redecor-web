@@ -1,5 +1,9 @@
 <?php
 
+use App\Http\Middleware\ApplyRedirects;
+use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\SetLocale;
+use App\Services\OpsAlert;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -13,10 +17,10 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append([
-            \App\Http\Middleware\SecurityHeaders::class,
-            \App\Http\Middleware\ApplyRedirects::class,
+            SecurityHeaders::class,
+            ApplyRedirects::class,
         ]);
-        $middleware->alias(['locale' => \App\Http\Middleware\SetLocale::class]);
+        $middleware->alias(['locale' => SetLocale::class]);
         $middleware->validateCsrfTokens(except: ['api/hit']);
         $middleware->redirectGuestsTo('/admin/login');
     })
@@ -25,6 +29,6 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
         $exceptions->report(function (Throwable $e): void {
-            \App\Services\OpsAlert::send('server-error', class_basename($e).(app()->runningInConsole() ? ' in a scheduled task' : ' on /'.request()->path()));
+            OpsAlert::send('server-error', class_basename($e).(app()->runningInConsole() ? ' in a scheduled task' : ' on /'.request()->path()));
         });
     })->create();

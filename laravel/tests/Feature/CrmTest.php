@@ -8,6 +8,7 @@ use App\Models\AuditLog;
 use App\Models\Enquiry;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use Tests\TestCase;
 
 class CrmTest extends TestCase
@@ -64,7 +65,7 @@ class CrmTest extends TestCase
 
         $path = tempnam(sys_get_temp_dir(), 'rd').'.xlsx';
         file_put_contents($path, $this->get('/admin/export/enquiries.xlsx')->streamedContent());
-        $sheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($path)->getActiveSheet();
+        $sheet = IOFactory::load($path)->getActiveSheet();
         $this->assertSame('s', $sheet->getCell('D2')->getDataType());
         $this->assertStringContainsString('عرض سعر', $sheet->getCell('M2')->getValue());
         $this->assertSame(1, substr_count($this->get('/admin/export/enquiries.csv?status=lost')->streamedContent(), "\n"));

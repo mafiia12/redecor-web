@@ -212,6 +212,22 @@ class LegacyImportTest extends TestCase
         $this->assertSame(1, AuditLog::where(['action' => 'publish', 'entity' => 'project'])->count());
     }
 
+    public function test_a_database_from_before_the_later_updates_still_comes_over(): void
+    {
+        foreach (['project_images' => ['kind', 'focal_x', 'focal_y', 'alt_en', 'alt_ar', 'quality_warnings', 'quality_override_by', 'quality_override_at'], 'users' => ['role'], 'projects' => ['tagline_en', 'tagline_ar']] as $table => $columns) {
+            foreach ($columns as $c) {
+                $this->old->exec("ALTER TABLE {$table} DROP COLUMN {$c}");
+            }
+        }
+        $this->old->exec('DROP TABLE approvals');
+
+        $this->import();
+
+        $p = Project::where('slug', 'delta-lobby')->firstOrFail();
+        $this->assertSame([2, false, 'none'], [$p->photos()->count(), $p->published, $p->permission()]);
+        $this->assertSame('admin', User::where('email', 'boss@example.test')->value('role'));
+    }
+
     public function test_a_wrong_file_is_refused(): void
     {
         File::put($this->dir.'/not.db', 'hello');

@@ -17,6 +17,7 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 /** Every fixed sentence on the site, in both languages. A text nobody changed keeps its original wording. */
@@ -92,7 +93,7 @@ class Texts extends Page implements HasTable
             ]);
     }
 
-    public function getTableRecordKey(\Illuminate\Database\Eloquent\Model|array $record): string
+    public function getTableRecordKey(Model|array $record): string
     {
         return $record['key'];
     }

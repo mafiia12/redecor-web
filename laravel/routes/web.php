@@ -8,7 +8,10 @@ use App\Http\Controllers\MediaController;
 use App\Http\Controllers\PreviewController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\SiteController;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 $pages = function () {
     Route::get('/', [SiteController::class, 'home'])->name('home');
@@ -37,8 +40,8 @@ Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
 Route::get('/robots.txt', [SeoController::class, 'robots'])->name('robots');
 
 Route::get('/health/ready', HealthController::class)->middleware('throttle:60,1')->name('health.ready')
-    ->withoutMiddleware([\Illuminate\Session\Middleware\StartSession::class, \Illuminate\View\Middleware\ShareErrorsFromSession::class, \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class]);
+    ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class]);
 
 // Photos are normally served straight from disk through public/media. This route answers when the host forbids symlinks.
 Route::get('/media/{path}', MediaController::class)->where('path', '[a-f0-9]{32}/[0-9]{1,5}\.webp')
-    ->withoutMiddleware([\Illuminate\Session\Middleware\StartSession::class, \Illuminate\View\Middleware\ShareErrorsFromSession::class, \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class]);
+    ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class]);

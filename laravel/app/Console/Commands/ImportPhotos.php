@@ -3,8 +3,8 @@
 namespace App\Console\Commands;
 
 use App\Services\BulkPhotos;
-use Illuminate\Support\Facades\File;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\File;
 
 class ImportPhotos extends Command
 {
