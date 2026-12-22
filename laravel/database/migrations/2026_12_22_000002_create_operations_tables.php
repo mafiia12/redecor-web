@@ -115,7 +115,7 @@ return new class extends Migration
             $table->id();
             $table->string('label', 120);
             $table->string('token_hash', 64)->unique();
-            $table->timestamp('expires_at');
+            $table->dateTime('expires_at'); // not a timestamp: older MariaDB versions change the first one on every update
             $table->timestamp('revoked_at')->nullable();
             $table->timestamp('last_used_at')->nullable();
             $table->string('created_by');
