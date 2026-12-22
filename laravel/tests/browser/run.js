@@ -134,6 +134,12 @@ async function menuAndTheme(browser, lang) {
             await page.goto(base + (lang === 'ar' ? '/ar' + p : p || '/'));
             const weak = await contrast(page);
             check(`${lang} ${look} ${p || '/'} is readable`, (await back())[0] === look && !weak.length, weak.slice(0, 3).join(' | '));
+            if (p) { continue; }
+            // At the top of the home page the header lies on the photo. Below it, it has its own colour and is measured.
+            await page.evaluate(() => scrollTo({ top: innerHeight * 1.5, behavior: 'instant' }));
+            await page.waitForFunction(() => !document.querySelector('.bar.is-top') && !document.querySelector('.bar').getAnimations().length);
+            const bar = await contrast(page);
+            check(`${lang} ${look} header is readable below the photo`, !bar.length, bar.slice(0, 3).join(' | '));
         }
     };
     const [first, dark] = await back();
@@ -158,7 +164,7 @@ const contrast = p => p.evaluate(() => {
     const out = new Set(), walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let n; (n = walk.nextNode());) {
         const e = n.parentElement, s = getComputedStyle(e), r = e.getBoundingClientRect();
-        if (!n.textContent.trim() || !r.width || s.visibility === 'hidden' || e.closest('script,style,[hidden],.sr-only,.skip,.trap,dialog,option')) { continue; }
+        if (!n.textContent.trim() || !r.width || s.visibility === 'hidden' || e.closest('script,style,[hidden],.sr-only,.skip,.trap,dialog,option,.bar.is-top')) { continue; }
         let b = e, back = null;
         while (b && !back) { const t = getComputedStyle(b); if (t.backgroundImage !== 'none' || b.querySelector(':scope > img, :scope > picture') || ['absolute', 'fixed'].includes(t.position) && b.previousElementSibling?.querySelector?.('img')) { back = 'photo'; } else if (rgb(t.backgroundColor)[3] === 255) { back = rgb(t.backgroundColor); } b = b.parentElement; }
         if (back === 'photo' || !back) { continue; }

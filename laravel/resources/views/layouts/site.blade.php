@@ -46,7 +46,7 @@
 <body @class(['over-hero' => $overHero, 'page-'.trim($__env->yieldContent('page', 'inner'))]) data-lang="{{ $locale }}">
 <a class="skip" href="#main">{{ copy_text('skip') }}</a>
 
-<header class="bar" id="bar">
+<header @class(['bar', 'is-top' => $overHero]) id="bar">
     <button class="bars" type="button" id="menu-open" aria-expanded="false" aria-controls="menu">
         <span class="bars-icon" aria-hidden="true"><i></i><i></i><i></i></span>
         <span class="bars-text">{{ copy_text('nav.menu') }}</span>
