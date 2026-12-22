@@ -1,0 +1,40 @@
+name: Laravel
+on:
+  push:
+    paths: ["laravel/**", "deploy/cpanel/**", ".github/workflows/laravel.yml"]
+  pull_request:
+    paths: ["laravel/**", "deploy/cpanel/**", ".github/workflows/laravel.yml"]
+
+jobs:
+  test:
+    name: PHP 8.3 on ${{ matrix.db }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        db: ["mysql:8.0", "mariadb:10.6"]
+    services:
+      db:
+        image: ${{ matrix.db }}
+        env:
+          MYSQL_ROOT_PASSWORD: ci
+          MYSQL_DATABASE: redecor_test
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd "mysqladmin ping -h127.0.0.1 -pci || mariadb-admin ping -h127.0.0.1 -pci"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    defaults:
+      run: { working-directory: laravel }
+    env:
+      DB_HOST: 127.0.0.1
+      DB_USERNAME: root
+      DB_PASSWORD: ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: "8.3", extensions: "gd, intl, zip, bcmath, pdo_mysql, pdo_sqlite", coverage: none }
+      - run: composer install --prefer-dist --no-progress --no-interaction
+      - run: cp .env.example .env && php artisan key:generate
+      - run: composer audit --no-dev
+      - run: vendor/bin/pint --test
+      - run: php artisan test
