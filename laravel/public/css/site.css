@@ -220,6 +220,7 @@ body:not(.over-hero) main { padding-top: var(--bar); }
 .step-list li { padding-block: 10px; border-top: 1px solid var(--line); color: var(--head); font-weight: 500; max-width: 30em; }
 .step-list li:last-child { border-bottom: 1px solid var(--line); }
 @media (min-width: 900px) {
+    body:has(.preview-bar) .how-caption { inset-block-end: 72px; }
     .js .how-steps > li * { transition: color .5s; }
     .js .how-steps > li:not(.is-now) :is(.step-title, p, .step-list li) { color: var(--soft); }
     .js .how-steps > li:not(.is-now) .step-n { color: var(--field); }
