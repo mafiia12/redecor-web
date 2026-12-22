@@ -98,7 +98,7 @@ return [
         'm2' => 'm²',
         'overview' => 'The project',
         'contribution' => 'What we did',
-        'render' => 'Design',
+        'render' => 'Render',
         'render_text' => '3D views prepared by our design team.',
         'executed' => 'Execution',
         'executed_text' => 'Photos of the work on site.',
