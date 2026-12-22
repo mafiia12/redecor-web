@@ -88,6 +88,8 @@ return [
         'debug_off' => 'Debug mode is off',
         'https' => 'Address uses https',
         'installer_gone' => 'Installer removed',
+        'media_link' => 'Direct link to the photo folder',
+        'release' => 'Installed version',
         'approvals' => 'Approval gate is on',
         'home_hero' => 'Home cover photo set',
         'virus_scan' => 'Virus scan (optional)',

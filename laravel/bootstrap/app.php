@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\ApplyRedirects;
+use App\Http\Middleware\CanonicalAddress;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
 use App\Services\OpsAlert;
@@ -18,8 +19,11 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append([
             SecurityHeaders::class,
+            CanonicalAddress::class,
             ApplyRedirects::class,
         ]);
+        // A web server in front of PHP on the same machine or network. Visitors cannot come from these addresses.
+        $middleware->trustProxies(at: ['127.0.0.1', '::1', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16']);
         $middleware->alias(['locale' => SetLocale::class]);
         $middleware->validateCsrfTokens(except: ['api/hit']);
         $middleware->redirectGuestsTo('/admin/login');

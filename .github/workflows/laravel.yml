@@ -46,3 +46,16 @@ jobs:
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
           node tests/browser/run.js
+
+  package:
+    name: cPanel package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: "8.3", extensions: "gd, intl, zip, bcmath, pdo_mysql", coverage: none }
+      - run: deploy/cpanel/build.sh redecor-web laravel --out "$RUNNER_TEMP/release"
+      - name: The installer still parses on an old PHP, to explain what is wrong
+        run: |
+          unzip -q "$RUNNER_TEMP"/release/redecor-web-*.zip -d "$RUNNER_TEMP/package"
+          docker run --rm -v "$RUNNER_TEMP/package:/p:ro" php:7.2-cli php -l /p/redecor-web/public/install.php

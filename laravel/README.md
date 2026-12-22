@@ -47,6 +47,16 @@ node tests/browser/run.js       # opens a running copy in Chromium: see the note
 | `routes/console.php` | Everything the one cron line runs |
 | `../deploy/cpanel` | The installer, the build script and the guide for the hosting engineer |
 
+## Build the cPanel package
+
+```bash
+deploy/cpanel/build.sh redecor-web laravel --content /path/to/content-pack --pr 2 --out release
+```
+
+It refuses to run with uncommitted changes, so each ZIP traces back to a commit. Next to the ZIP it writes a manifest
+with the size and SHA-256. The steps on the host are in [`ENGINEER-GUIDE-AR.md`](../deploy/cpanel/ENGINEER-GUIDE-AR.md).
+Another Laravel system can use the same script: give it a file like `installer/systems/redecor-web.php`.
+
 ## Commands
 
 | Command | What it does |

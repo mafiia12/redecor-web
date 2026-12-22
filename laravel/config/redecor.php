@@ -8,6 +8,9 @@ return [
     // Only this host is indexed by search engines. Staging subdomains answer with noindex.
     'primary_host' => env('PRIMARY_HOST', 'www.redecorgroup.com'),
 
+    // Set to false only when https ends at another company's proxy and pages keep redirecting to themselves.
+    'force_https' => (bool) env('FORCE_HTTPS', true),
+
     // Address of the staff ERP. Empty hides the link. The two systems share no accounts, data or files.
     'portal_url' => env('PORTAL_URL', ''),
 

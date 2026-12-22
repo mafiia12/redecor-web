@@ -51,6 +51,8 @@ class Readiness
             'debug_off' => ['ok' => ! config('app.debug'), 'detail' => ''],
             'https' => ['ok' => str_starts_with((string) config('app.url'), 'https://'), 'detail' => (string) config('app.url')],
             'installer_gone' => ['ok' => ! is_file(public_path('install.php')), 'detail' => ''],
+            'media_link' => ['ok' => is_dir(public_path('media')), 'detail' => ''],
+            'release' => ['ok' => true, 'detail' => implode(' ', array_filter([Release::info()['version'] ?? null, substr(Release::info()['commit'] ?? '', 0, 7)]))],
             'approvals' => ['ok' => (bool) config('redecor.enforce_approvals'), 'detail' => ''],
             'home_hero' => ['ok' => SiteImage::where('slot', 'home-hero')->exists(), 'detail' => ''],
             'virus_scan' => ['ok' => filled(config('redecor.clamav_socket')), 'detail' => ''],

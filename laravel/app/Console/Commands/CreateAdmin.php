@@ -9,14 +9,14 @@ use Illuminate\Validation\Rules\Password;
 
 class CreateAdmin extends Command
 {
-    protected $signature = 'redecor:create-admin {email} {--name=}';
+    protected $signature = 'redecor:create-admin {email} {--name=} {--password-env= : Read the password from this environment variable instead of asking}';
 
     protected $description = 'Create an administrator, or give one a new password';
 
     public function handle(): int
     {
         $email = strtolower($this->argument('email'));
-        $password = (string) $this->secret('Password (12 characters or more)');
+        $password = (string) ($this->option('password-env') ? getenv($this->option('password-env')) : $this->secret('Password (12 characters or more)'));
         $check = Validator::make(compact('email', 'password'), ['email' => ['required', 'email'], 'password' => ['required', Password::default()]]);
         if ($check->fails()) {
             foreach ($check->errors()->all() as $line) {
