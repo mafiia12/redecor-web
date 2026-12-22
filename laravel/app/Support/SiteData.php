@@ -47,11 +47,20 @@ class SiteData
         return self::once('profile', fn () => SiteDocument::public('company-profile'));
     }
 
+    private static function whatsappNumber(): string
+    {
+        return preg_replace('/\D+/', '', (string) (self::offices()->first()?->field('whatsapp') ?: Setting::get('whatsapp')));
+    }
+
     public static function whatsapp(string $message): string
     {
-        $number = preg_replace('/\D+/', '', (string) (self::offices()->first()?->field('whatsapp') ?: Setting::get('whatsapp')));
+        return 'https://wa.me/'.self::whatsappNumber().'?text='.rawurlencode($message);
+    }
 
-        return 'https://wa.me/'.$number.'?text='.rawurlencode($message);
+    /** The WhatsApp number as people read it. Egyptian mobiles are grouped the way they are said. */
+    public static function whatsappLabel(): string
+    {
+        return '+'.preg_replace('/^(20)(1\d{2})(\d{3})(\d{4})$/', '$1 $2 $3 $4', self::whatsappNumber());
     }
 
     /**

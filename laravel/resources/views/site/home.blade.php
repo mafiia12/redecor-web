@@ -43,46 +43,6 @@
     </div>
 </section>
 
-@if ($projects->isNotEmpty())
-<section class="selected wrap" aria-labelledby="selected-title">
-    <div class="head">
-        <h2 class="h-section" id="selected-title">{{ copy_text('home.projects_title') }}</h2>
-        <ul class="sectors">@foreach (SiteData::categories() as $c)<li><a href="{{ $c->url() }}">{{ $c->t('name') }}</a></li>@endforeach</ul>
-    </div>
-    <div class="selected-grid" data-count="{{ $projects->count() }}">
-        @foreach ($projects as $p)
-            <x-project-tile :project="$p" :sizes="$loop->first ? '(min-width: 900px) 58vw, 100vw' : '(min-width: 900px) 38vw, 100vw'" />
-        @endforeach
-    </div>
-    <p class="more"><a class="btn btn-line" href="{{ lroute('projects') }}">{{ copy_text('home.projects_all') }}</a></p>
-</section>
-@else
-<section class="selected wrap" aria-labelledby="selected-title">
-    <div class="head"><h2 class="h-section" id="selected-title">{{ copy_text('nav.projects') }}</h2></div>
-    <x-category-boxes heading="h3" />
-</section>
-@endif
-
-@if ($pair)
-<section class="pair wrap" aria-labelledby="pair-title">
-    <div class="arch">
-        <figure class="arch-half arch-start">
-            <span class="arch-frame"><x-photo :image="$pair['render']->image" :alt="$pair['render']->alt()" :position="$pair['render']->position()" sizes="(min-width: 900px) 36vw, 50vw" :width="960" /></span>
-            <figcaption>{{ copy_text('project.render') }}</figcaption>
-        </figure>
-        <figure class="arch-half arch-end">
-            <span class="arch-frame"><x-photo :image="$pair['executed']->image" :alt="$pair['executed']->alt()" :position="$pair['executed']->position()" sizes="(min-width: 900px) 36vw, 50vw" :width="960" /></span>
-            <figcaption>{{ copy_text('project.executed') }}</figcaption>
-        </figure>
-    </div>
-    <div class="pair-text">
-        <h2 class="h-section" id="pair-title">{{ copy_text('home.pair_title') }}</h2>
-        <p>{{ copy_text('home.pair_text', ['project' => $pair['project']->t('title')]) }}</p>
-        <a class="link" href="{{ $pair['project']->url() }}">{{ copy_text('home.pair_link') }}</a>
-    </div>
-</section>
-@endif
-
 <section class="services" aria-labelledby="services-title">
     <div class="wrap head"><h2 class="h-section" id="services-title">{{ copy_text('home.services_title') }}</h2></div>
     <ul class="panels">
@@ -101,26 +61,40 @@
     </ul>
 </section>
 
-<section class="how wrap" aria-labelledby="how-title">
-    <h2 class="h-section" id="how-title">{{ copy_text('home.how_title') }}</h2>
-    {{-- Photos appear here only when all three are chosen, so the columns stay level. --}}
+<section class="how" aria-labelledby="how-title">
+    {{-- One room that goes from a floor plan to a finished space as the page scrolls (public/js/room.js).
+         If the three "How we work" photos are chosen in the panel, they take its place. --}}
     @php($stepPhotos = collect([1, 2, 3])->map(fn ($i) => SiteData::slot("how-we-work-{$i}"))->filter())
-    <ol class="steps">
-        @foreach ([1, 2, 3] as $i)
-            <li>@if ($stepPhotos->count() === 3)<x-photo :image="$stepPhotos[$i - 1]->image" :alt="$stepPhotos[$i - 1]->alt()" :position="$stepPhotos[$i - 1]->position()" sizes="(min-width: 900px) 24vw, 100vw" :width="960" />@endif<span class="step-n" aria-hidden="true">{{ $i }}</span><h3 class="h-small">{{ copy_text("how.step{$i}_title") }}</h3><p>{{ copy_text("how.step{$i}_text") }}</p></li>
-        @endforeach
-    </ol>
-</section>
-
-@if ($clients->isNotEmpty())
-<section class="home-clients wrap" aria-labelledby="clients-title">
-    <div class="head">
-        <h2 class="h-section" id="clients-title">{{ copy_text('home.clients_title') }}</h2>
-        <a class="link" href="{{ lroute('clients') }}">{{ copy_text('home.clients_link') }}</a>
+    <div @class(['how-stage', 'has-photos' => $stepPhotos->count() === 3]) @if ($stepPhotos->count() === 3) data-photos @else data-room @endif data-step="3">
+        @if ($stepPhotos->count() === 3)
+            @foreach ($stepPhotos as $p)<x-photo :image="$p->image" :alt="$p->alt()" :position="$p->position()" sizes="(min-width: 900px) 58vw, 100vw" />@endforeach
+        @else
+            <canvas aria-hidden="true"></canvas>
+            <noscript><img class="how-still" src="{{ asset('img/how-we-work.webp') }}" width="1600" height="1360" alt=""></noscript>
+        @endif
+        <ul class="how-caption" aria-hidden="true">@foreach ([1, 2, 3] as $i)<li>{{ copy_text("how.step{$i}_drawing") }}</li>@endforeach</ul>
     </div>
-    <x-client-tiles :clients="$clients" />
+    <div class="how-text">
+        <div class="how-head">
+            <h2 class="h-section" id="how-title">{{ copy_text('home.how_title') }}</h2>
+            <p class="lead">{{ copy_text('home.how_text') }}</p>
+        </div>
+        <ol class="how-steps">
+            @foreach ([1, 2, 3] as $i)
+                <li data-room-step>
+                    <span class="step-n" aria-hidden="true">{{ $i }}</span>
+                    <div>
+                        <h3 class="step-title">{{ copy_text("how.step{$i}_title") }}</h3>
+                        <p>{{ copy_text("how.step{$i}_text") }}</p>
+                        <h4>{{ copy_text('how.receive') }}</h4>
+                        <ul class="step-list">@foreach (array_filter(array_map('trim', explode("\n", copy_text("how.step{$i}_list")))) as $item)<li>{{ $item }}</li>@endforeach</ul>
+                    </div>
+                </li>
+            @endforeach
+        </ol>
+    </div>
 </section>
-@endif
+@push('end')<script src="{{ asset('js/room.js') }}?v={{ substr(md5_file(public_path('js/room.js')), 0, 8) }}" defer></script>@endpush
 
 <x-plan-band />
 @endsection

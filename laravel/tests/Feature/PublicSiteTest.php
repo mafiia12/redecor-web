@@ -86,12 +86,26 @@ class PublicSiteTest extends TestCase
         $this->get('/clients')->assertOk()->assertDontSee('Harbour Bank');
 
         $this->live($client);
-        $this->get('/')->assertSee('Harbour Bank');
-        $this->get('/ar/clients')->assertSee('بنك الميناء');
-
-        Setting::put('show_clients_on_home', false);
-        $this->get('/')->assertDontSee('Harbour Bank');
         $this->get('/clients')->assertSee('Harbour Bank');
+        $this->get('/ar/clients')->assertSee('بنك الميناء');
+    }
+
+    public function test_projects_and_clients_have_their_own_pages_and_stay_off_the_home_page(): void
+    {
+        $this->live($this->project('Open House'));
+        $this->live($this->client());
+
+        foreach (['/', '/ar'] as $home) {
+            $this->get($home)->assertOk()->assertDontSee('Open House')->assertDontSee('/projects/open-house')->assertDontSee('Harbour Bank')->assertDontSee('بنك الميناء');
+        }
+        $this->get('/projects')->assertSee('Open House');
+        $this->get('/clients')->assertSee('Harbour Bank');
+    }
+
+    public function test_dark_is_the_default_look(): void
+    {
+        $this->get('/')->assertSee('content="#1E2022"', false)->assertDontSee('data-theme="light"', false);
+        $this->assertMatchesRegularExpression('/:root \\{[^}]*color-scheme: dark/s', file_get_contents(public_path('css/site.css')));
     }
 
     public function test_a_preview_link_shows_drafts_until_it_is_stopped(): void

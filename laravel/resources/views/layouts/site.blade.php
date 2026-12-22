@@ -30,14 +30,14 @@
 <meta property="og:url" content="{{ $seo->canonical() }}">
 <meta property="og:image" content="{{ $seo->image ?? url('/brand/og-default.png') }}">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#F2F2F0">
+<meta name="theme-color" content="#1E2022">
 <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
 <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="32x32">
 <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
 <link rel="preload" href="{{ asset($locale === 'ar' ? 'fonts/alexandria-ar.woff2' : 'fonts/archivo.woff2') }}" as="font" type="font/woff2" crossorigin>
 @stack('head')
 <link rel="stylesheet" href="{{ $v('css/site.css') }}">
-<script nonce="{{ request()->attributes->get('csp_nonce') }}">document.documentElement.className='js';try{var t=localStorage.getItem('theme');if(t==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
+<script nonce="{{ request()->attributes->get('csp_nonce') }}">document.documentElement.className='js';try{if(localStorage.getItem('look')==='light')document.documentElement.dataset.theme='light'}catch(e){}</script>
 <script src="{{ $v('js/site.js') }}" defer></script>
 <script type="application/ld+json" nonce="{{ request()->attributes->get('csp_nonce') }}">{!! $seo->jsonLd() !!}</script>
 </head>
@@ -114,24 +114,24 @@
             <h2>{{ copy_text('footer.contact') }}</h2>
             @foreach (SiteData::offices() as $office)
                 <address>
-                    <span class="pre">{{ $office->field('address') }}</span>
-                    @if ($office->field('phone'))<a href="tel:{{ preg_replace('/\s+/', '', $office->field('phone')) }}" dir="ltr" data-hit="phone">{{ $office->field('phone') }}</a>@endif
+                    @if ($office->field('phone'))<a class="foot-phone" href="tel:{{ preg_replace('/\s+/', '', $office->field('phone')) }}" data-hit="phone"><bdi dir="ltr">{{ $office->field('phone') }}</bdi></a>@endif
                     @if ($office->field('email'))<a href="mailto:{{ $office->field('email') }}" data-hit="email">{{ $office->field('email') }}</a>@endif
-                    @if ($office->field('maps_url'))<a href="{{ $office->field('maps_url') }}" target="_blank" rel="noopener">{{ copy_text('contact.maps') }}<span class="sr-only"> {{ copy_text('footer.opens_new') }}</span></a>@endif
+                    <span class="pre">{{ $office->field('address') }}</span>
+                    @if ($office->field('maps_url'))<a class="foot-map" href="{{ $office->field('maps_url') }}" target="_blank" rel="noopener"><x-glyph name="pin" width="20" height="20" />{{ copy_text('contact.maps') }}<span class="sr-only"> {{ copy_text('footer.opens_new') }}</span></a>@endif
                 </address>
             @endforeach
         </div>
     </div>
     <div class="foot-social">
         <h2>{{ copy_text('footer.follow') }}</h2>
-        <x-social-links />
+        <x-social-links :names="true" />
     </div>
     <div class="foot-end">
         <p>{{ copy_text('footer.rights', ['year' => now()->year]) }}</p>
         <ul>
             @if ($doc = SiteData::profile())<li><a href="{{ route('documents.show', 'company-profile') }}" data-hit="profile">{{ copy_text('footer.profile') }}</a></li>@endif
             <li><a href="{{ lroute('privacy') }}">{{ copy_text('footer.privacy') }}</a></li>
-            <li><button type="button" class="linkish" data-theme-toggle data-light="{{ copy_text('nav.light') }}" data-dark="{{ copy_text('nav.dark') }}">{{ copy_text('nav.dark') }}</button></li>
+            <li><button type="button" class="linkish" data-theme-toggle data-light="{{ copy_text('nav.light') }}" data-dark="{{ copy_text('nav.dark') }}">{{ copy_text('nav.light') }}</button></li>
             @if (config('redecor.portal_url'))<li><a href="{{ config('redecor.portal_url') }}" rel="noopener">{{ copy_text('footer.portal') }}</a></li>@endif
             <li><a href="{{ url('/admin') }}" rel="nofollow">{{ copy_text('footer.staff') }}</a></li>
             <li><a href="#main" class="to-top">{{ copy_text('footer.top') }}</a></li>

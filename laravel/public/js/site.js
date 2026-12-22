@@ -6,19 +6,19 @@
     var $$ = function (s, c) { return Array.prototype.slice.call((c || d).querySelectorAll(s)); };
     var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    /* Light and dark */
+    /* Dark is the site's own look. Light is a choice, and it is remembered. */
     function paintTheme() {
-        var dark = root.dataset.theme === 'dark';
+        var light = root.dataset.theme === 'light';
         $$('[data-theme-toggle]').forEach(function (b) {
-            if (b.dataset.light) { b.textContent = dark ? b.dataset.light : b.dataset.dark; } else { b.setAttribute('aria-pressed', String(dark)); }
+            if (b.dataset.light) { b.textContent = light ? b.dataset.dark : b.dataset.light; } else { b.setAttribute('aria-pressed', String(light)); }
         });
-        $('meta[name="theme-color"]').content = dark ? '#26282B' : '#F3F3F1';
+        $('meta[name="theme-color"]').content = light ? '#F3F3F1' : '#1E2022';
     }
     $$('[data-theme-toggle]').forEach(function (b) {
         b.addEventListener('click', function () {
-            var dark = root.dataset.theme !== 'dark';
-            if (dark) { root.dataset.theme = 'dark'; } else { delete root.dataset.theme; }
-            try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) { /* private window */ }
+            var light = root.dataset.theme !== 'light';
+            if (light) { root.dataset.theme = 'light'; } else { delete root.dataset.theme; }
+            try { localStorage.setItem('look', light ? 'light' : 'dark'); } catch (e) { /* private window */ }
             paintTheme();
         });
     });

@@ -18,21 +18,15 @@ class SiteController extends Controller
 {
     public function home()
     {
-        $projects = Project::visible()->ordered()->with(['photos.image', 'categories'])->get()->filter(fn ($p) => $p->cover());
-        $featured = $projects->where('featured', true);
-        $selected = ($featured->isNotEmpty() ? $featured : $projects)->values();
-        $pair = SiteData::homePair();
+        // Projects and clients are not shown here: each has its own page. Only the opening photo may come from a project.
         $hero = SiteData::slot('home-hero');
+        $fallback = $hero ? null : Project::visible()->ordered()->with('photos.image')->get()->sortByDesc('featured')->first(fn ($p) => $p->cover())?->cover();
 
         return view('site.home', [
             'seo' => Seo::page(copy_text('home.title'), copy_text('home.description'), 'home')->withImage($hero?->image),
             'hero' => $hero,
             'heroMobile' => SiteData::slot('home-hero-mobile'),
-            'heroFallback' => $selected->first()?->cover(),
-            'pair' => $pair,
-            // The pair already tells that project's story, so the grid starts with the next ones.
-            'projects' => $selected->reject(fn ($p) => $pair && $p->id === $pair['project']->id)->take(5)->values(),
-            'clients' => Setting::get('show_clients_on_home') ? Client::visible()->with('logo')->orderBy('sort_order')->limit(8)->get() : collect(),
+            'heroFallback' => $fallback,
         ]);
     }
 
@@ -51,6 +45,7 @@ class SiteController extends Controller
 
         return view('site.projects', [
             'seo' => $seo, 'category' => null, 'filters' => $filters, 'projects' => $found, 'total' => $all->count(),
+            'pair' => array_filter($filters) ? null : SiteData::homePair(),
             'countries' => $all->pluck('country')->unique()->values(), 'types' => $all->pluck('type')->unique()->values(),
         ]);
     }

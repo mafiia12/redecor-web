@@ -84,7 +84,6 @@ return [
     // Values used until someone edits them in the admin panel (Settings).
     'defaults' => [
         'whatsapp' => '201006602371',
-        'show_clients_on_home' => true,
         'show_team' => true,
         'show_stats' => true,
         'stats' => [

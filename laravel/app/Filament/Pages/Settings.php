@@ -80,7 +80,6 @@ class Settings extends Page
                 $social('behance', 'Behance', 'behance.net'), $social('linkedin', 'LinkedIn', 'linkedin.com'), $social('facebook', 'Facebook', 'facebook.com'), $social('instagram', 'Instagram', 'instagram.com'), $social('tiktok', 'TikTok', 'tiktok.com'),
             ]),
             Section::make('الصفحة الرئيسية')->columns(2)->schema([
-                Toggle::make('show_clients_on_home')->label('اعرض صف العملاء في الرئيسية')->helperText('صفحة العملاء بتفضل موجودة في المنيو في الحالتين.'),
                 Toggle::make('show_team')->label('اعرض فريق الإدارة في صفحة من نحن'),
                 Toggle::make('show_stats')->label('اعرض الأرقام')->live(),
                 Repeater::make('stats')->defaultItems(0)->label('الأرقام')->visible(fn (Get $get) => $get('show_stats'))->addActionLabel('إضافة رقم')->maxItems(4)->columnSpanFull()->columns(4)->reorderable()->schema([
@@ -90,7 +89,7 @@ class Settings extends Page
                     Toggle::make('confirmed')->label('مؤكد من الإدارة')->inline(false)->helperText('غير المؤكد لا يظهر.'),
                 ]),
             ]),
-            Section::make('التصميم والتنفيذ جنب بعض')->description('المشروع اللي بيظهر في الرئيسية بصورتين: التصميم على الورق، والتنفيذ على الحقيقة.')->columns(2)->schema([
+            Section::make('التصميم والتنفيذ جنب بعض')->description('المشروع اللي بيظهر في آخر صفحة المشاريع بصورتين: التصميم على الورق، والتنفيذ على الحقيقة.')->columns(2)->schema([
                 Select::make('home_pair.project')->label('المشروع')->options(fn () => Project::whereHas('photos', fn ($q) => $q->where('kind', 'render'))->whereHas('photos', fn ($q) => $q->where('kind', 'executed'))->ordered()->pluck('title_ar', 'id'))->searchable()->live()->columnSpanFull(),
                 Select::make('home_pair.render')->label('صورة التصميم')->options($photos('render'))->allowHtml()->native(false),
                 Select::make('home_pair.executed')->label('صورة التنفيذ')->options($photos('executed'))->allowHtml()->native(false),

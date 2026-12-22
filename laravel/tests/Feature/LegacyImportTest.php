@@ -185,7 +185,7 @@ class LegacyImportTest extends TestCase
 
         $this->assertSame('editor', User::where('email', 'boss@example.test')->value('role'));
         $eg = Office::where('country', 'eg')->firstOrFail();
-        $this->assertSame(['+20 10 06602371', 'Sun to Thu, 9 to 5', ''], [$eg->phone, $eg->hours_en, $eg->hours_ar]);
+        $this->assertSame(['+20 100 660 2371', 'Sun to Thu, 9 to 5', ''], [$eg->phone, $eg->hours_en, $eg->hours_ar]);
         $this->assertStringContainsString('+20 10 11111111', implode(' ', $result['notes']));
         $this->assertDatabaseHas('site_images', ['slot' => 'about-hero', 'alt_en' => 'Team at work']);
         $this->assertNotNull(Service::where('slug', 'construction')->value('image_id'));

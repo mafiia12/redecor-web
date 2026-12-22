@@ -48,5 +48,25 @@
         </div>
     @endif
 </section>
+
+@if ($pair ?? null)
+<section class="pair wrap" aria-labelledby="pair-title">
+    <div class="arch">
+        <figure class="arch-half arch-start">
+            <span class="arch-frame"><x-photo :image="$pair['render']->image" :alt="$pair['render']->alt()" :position="$pair['render']->position()" sizes="(min-width: 900px) 36vw, 50vw" :width="960" /></span>
+            <figcaption>{{ copy_text('project.render') }}</figcaption>
+        </figure>
+        <figure class="arch-half arch-end">
+            <span class="arch-frame"><x-photo :image="$pair['executed']->image" :alt="$pair['executed']->alt()" :position="$pair['executed']->position()" sizes="(min-width: 900px) 36vw, 50vw" :width="960" /></span>
+            <figcaption>{{ copy_text('project.executed') }}</figcaption>
+        </figure>
+    </div>
+    <div class="pair-text">
+        <h2 class="h-section" id="pair-title">{{ copy_text('home.pair_title') }}</h2>
+        <p>{{ copy_text('home.pair_text', ['project' => $pair['project']->t('title')]) }}</p>
+        <a class="link" href="{{ $pair['project']->url() }}">{{ copy_text('home.pair_link') }}</a>
+    </div>
+</section>
+@endif
 <x-plan-band />
 @endsection

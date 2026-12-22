@@ -127,7 +127,7 @@ class BaseContentSeeder extends Seeder
 
     private function offices(): array
     {
-        $number = '+20 10 06602371';
+        $number = '+20 100 660 2371';
 
         return [
             ['country' => 'eg', 'address_en' => "31 Lebanon St.\nMohandessin, Giza, Egypt",

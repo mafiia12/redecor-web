@@ -119,16 +119,22 @@ async function menuAndTheme(browser, lang) {
     check(`${lang} the clients box leads to the clients page`, page.url().endsWith('/clients') && await page.locator('main img').count() >= 5);
     check(`${lang} a client without permission stays hidden`, !(await page.content()).includes(lang === 'ar' ? 'عميل 6' : 'Client 6'));
 
+    const back = () => page.evaluate(() => [document.documentElement.dataset.theme || 'dark', getComputedStyle(document.body).backgroundColor]);
+    const readable = async look => {
+        for (const p of PAGES) {
+            await page.goto(base + (lang === 'ar' ? '/ar' + p : p || '/'));
+            const weak = await contrast(page);
+            check(`${lang} ${look} ${p || '/'} is readable`, (await back())[0] === look && !weak.length, weak.slice(0, 3).join(' | '));
+        }
+    };
+    const [first, dark] = await back();
+    check(`${lang} a new visitor sees the dark look`, first === 'dark' && dark === 'rgb(30, 32, 34)', `${first} ${dark}`);
+    await readable('dark');
     await page.click('.foot [data-theme-toggle]');
-    const back = () => page.evaluate(() => [document.documentElement.dataset.theme || 'light', getComputedStyle(document.body).backgroundColor]);
     const [theme, colour] = await back();
     await page.goto(base + pre + (lang === 'ar' ? '/projects' : 'projects'));
-    check(`${lang} dark mode is remembered`, theme === 'dark' && (await back())[1] === colour, String(await back()));
-    for (const p of PAGES) {
-        await page.goto(base + (lang === 'ar' ? '/ar' + p : p || '/'));
-        const weak = await contrast(page);
-        check(`${lang} dark ${p || '/'} is readable`, !weak.length, weak.slice(0, 3).join(' | '));
-    }
+    check(`${lang} the light look is remembered`, theme === 'light' && colour !== dark && (await back())[1] === colour, String(await back()));
+    await readable('light');
     const other = await page.locator('.lang').getAttribute('href');
     check(`${lang} the language link keeps the same page`, other.endsWith(lang === 'ar' ? '/privacy' : '/ar/privacy'), other);
     check(`${lang} menu and theme have no errors`, !page.problems.length, page.problems.slice(0, 3).join(' | '));
@@ -158,7 +164,7 @@ async function gallery(browser, lang) {
     await page.goto(base + (lang === 'ar' ? '/ar' : '') + '/projects/sample-hospitality-1');
     check(`${lang} render and execution are apart`, await page.locator('#design .shot').count() === 2 && await page.locator('#execution .shot').count() === 2);
     const weak = await contrast(page);
-    check(`${lang} light project page is readable`, !weak.length, weak.slice(0, 3).join(' | '));
+    check(`${lang} dark project page is readable`, !weak.length, weak.slice(0, 3).join(' | '));
     await page.locator('.shot').first().click();
     const src = () => page.locator('#lb-img').getAttribute('src'), first = await src();
     check(`${lang} a photo opens large`, await page.locator('#lightbox').isVisible() && !!first);
