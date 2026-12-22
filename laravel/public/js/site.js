@@ -97,7 +97,7 @@
         });
     }
 
-    /* WhatsApp button gives way to the form and to the message box */
+    /* WhatsApp button gives way to the form, the message box and the last rows of the footer */
     var wa = $('#wa');
     if (wa && 'IntersectionObserver' in window) {
         var covering = new Set();
@@ -105,7 +105,7 @@
             list.forEach(function (i) { if (i.isIntersecting) { covering.add(i.target); } else { covering.delete(i.target); } });
             wa.classList.toggle('is-hidden', covering.size > 0);
         });
-        $$('.plan-message, .wa-box, #enquiry').forEach(function (el) { watch.observe(el); });
+        $$('.plan-message, .wa-box, #enquiry, .foot-social, .foot-end').forEach(function (el) { watch.observe(el); });
     }
 
     /* Photo viewer */

@@ -67,6 +67,15 @@ async function everyPage(browser, lang, size) {
                 unlabelled: [...document.querySelectorAll('input:not([type=hidden]),select,textarea')].filter(e => !e.labels?.length && !e.getAttribute('aria-label') && !e.getAttribute('aria-labelledby')).length,
             }));
             check(`${at} headings, photo texts and labels`, a11y.h1 === 1 && !a11y.alt && !a11y.size && !a11y.nameless && !a11y.unlabelled, JSON.stringify(a11y));
+            await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
+            const clear = await page.waitForFunction(() => {
+                const b = document.querySelector('#wa'), q = b?.getBoundingClientRect();
+                return !b || getComputedStyle(b).visibility === 'hidden' || ![...document.querySelectorAll('.foot a, .foot button')].some(e => {
+                    const x = e.getBoundingClientRect(); return x.width && x.left < q.right && x.right > q.left && x.top < q.bottom && x.bottom > q.top;
+                });
+            }, null, { timeout: 3000 }).then(() => true, () => false);
+            check(`${at} WhatsApp button leaves the footer links free`, clear);
+            await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
             check(`${at} has no errors`, !page.problems.length, page.problems.slice(0, 3).join(' | '));
             if (shots && ['desktop', 'phone'].includes(size)) { await page.screenshot({ path: `${shots}/${lang}-${size}-${p.replace(/\W+/g, '-').slice(1) || 'home'}.jpg`, type: 'jpeg', quality: 60 }); }
         });
