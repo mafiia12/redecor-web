@@ -124,7 +124,7 @@ class SiteController extends Controller
     public function service(string $service)
     {
         $model = Service::where('slug', $service)->where('is_visible', true)->with(['image', 'heroImage'])->firstOrFail();
-        $image = collect([$model->heroImage, $model->image])->first(fn ($i) => SiteData::mayShow($i));
+        $image = SiteData::mayShow($model->heroImage) ? $model->heroImage : SiteData::serviceImage($model);
 
         return view('site.service', [
             'model' => $model,

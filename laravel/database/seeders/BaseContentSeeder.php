@@ -131,7 +131,7 @@ class BaseContentSeeder extends Seeder
 
         return [
             ['country' => 'eg', 'address_en' => "31 Lebanon St.\nMohandessin, Giza, Egypt",
-                'address_ar' => "٣١ شارع لبنان\nالمهندسين، الجيزة، مصر",
+                'address_ar' => "31 شارع لبنان\nالمهندسين، الجيزة، مصر",
                 'phone' => $number, 'whatsapp' => $number, 'email' => 'info@redecorgroup.com',
                 'maps_url' => 'https://www.google.com/maps/search/?api=1&query=31+Lebanon+St%2C+Mohandessin%2C+Giza%2C+Egypt', 'is_visible' => true],
             // Address still unknown: it stays hidden until someone completes it.

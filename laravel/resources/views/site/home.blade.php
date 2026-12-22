@@ -47,7 +47,7 @@
     <div class="wrap head"><h2 class="h-section" id="services-title">{{ copy_text('home.services_title') }}</h2></div>
     <ul class="panels" style="--n:{{ $services->count() }}">
         @foreach ($services as $s)
-            @php($img = collect([$s->image, $s->heroImage])->first(fn ($i) => SiteData::mayShow($i)))
+            @php($img = SiteData::serviceImage($s))
             <li @class(['panel', 'no-photo' => ! $img])>
                 <a href="{{ $s->url() }}">
                     @if ($img)<x-photo :image="$img" sizes="(min-width: 900px) 42vw, 100vw" :width="960" />@endif

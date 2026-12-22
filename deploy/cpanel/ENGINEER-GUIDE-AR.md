@@ -76,6 +76,8 @@
 ## 6. البريد وWhatsApp والسوشيال
 
 - [ ] **SMTP**: لو ماكتبتوش في المثبّت، افتح `redecor-web/.env` وكمّل `MAIL_MAILER=smtp` و`MAIL_HOST` و`MAIL_PORT` و`MAIL_SCHEME` (‏`smtps` مع 465، و`smtp` مع 587) و`MAIL_USERNAME` و`MAIL_PASSWORD` و`MAIL_FROM_ADDRESS` و`ENQUIRY_NOTIFY_TO`. التعديل بيشتغل فورًا.
+  - لو بريد الشركة على Zoho: `MAIL_HOST=smtppro.zoho.com` (أو `smtp.zoho.com` للخطة المجانية)، و`MAIL_PORT=465`، و`MAIL_SCHEME=smtps`، و`MAIL_USERNAME` و`MAIL_FROM_ADDRESS` نفس صندوق البريد. لو التحقق بخطوتين شغال، كلمة السر بتبقى App Password من Zoho.
+  - ماتبعتش من سيرفر الاستضافة نفسه (`localhost` أو `sendmail`) لو الدومين عليه DMARC بـ`p=reject`: الرسايل بتترفض.
 - [ ] ابعت طلب تجربة واتأكد إن الإشعار وصل، ومش في Spam.
 - [ ] زر WhatsApp بيفتح على الرقم اللي Mostafa أكده.
 - [ ] Behance وLinkedIn وFacebook وInstagram وTikTok بيفتحوا صفحات الشركة الصح.
@@ -104,6 +106,8 @@
 7. لو الدومين لسه بيوجّه على استضافة تانية، سجلات `@` و`www` بس هي اللي بتتغير على GoDaddy. **MX وTXT وأي سجل تاني زي ما هو.** سجّل القيمة القديمة قبل التغيير، هي دي الرجوع.
 8. جرّب `http://redecorgroup.com/clients`: لازم يوصل لـ`https://www.redecorgroup.com/clients`.
 9. افتح `/robots.txt`: لازم يكون فيه سطر Sitemap. نسخة التجربة بتفضل ممنوعة من جوجل.
+10. Google: من حساب الشركة افتح [Search Console](https://search.google.com/search-console)، ضيف `https://www.redecorgroup.com/` كـURL prefix، وارفع ملف التحقق (`google….html`) في `public_html`. بعدها ابعت `sitemap.xml` من صفحة Sitemaps.
+11. النسخ الاحتياطية بتتعمل كل ليلة على نفس السيرفر. نزّل واحدة كاملة من **النسخ الاحتياطية** في اللوحة على جهاز تاني يوم الإطلاق، وبعدها كل أسبوع.
 
 ## 10. تحديث نظام لنسخة جديدة
 

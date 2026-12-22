@@ -107,6 +107,29 @@ class SiteData
         })->get($category->id);
     }
 
+    /**
+     * The photo for a service: the one chosen in the panel, or the cover of a visible project.
+     * A project that used the service comes first, and no two services show the same photo.
+     */
+    public static function serviceImage(Service $service): ?Image
+    {
+        return self::once('service_images', function () {
+            $all = self::services();
+            $images = $all->mapWithKeys(fn ($s) => [$s->id => collect([$s->image, $s->heroImage])->first(fn ($i) => self::mayShow($i))])->filter();
+            $empty = $all->reject(fn ($s) => $images->has($s->id));
+            if ($empty->isEmpty()) {
+                return $images;
+            }
+            $projects = Project::visible()->ordered()->withCover()->with('services:id')->get()->filter(fn (Project $p) => $p->cover());
+            foreach ($empty as $s) {
+                $free = $projects->reject(fn (Project $p) => $images->contains('id', $p->cover()->image_id));
+                $images[$s->id] = ($free->first(fn (Project $p) => $p->services->contains('id', $s->id)) ?? $free->first())?->cover()->image;
+            }
+
+            return $images;
+        })->get($service->id);
+    }
+
     /** The design view and the photo of the finished work that the home page puts side by side. */
     public static function homePair(): ?array
     {

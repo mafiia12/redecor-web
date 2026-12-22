@@ -34,8 +34,10 @@ const wide = p => p.evaluate(() => document.documentElement.scrollWidth - docume
 /** Text cut off by its own box, and controls lying on top of each other. */
 const layoutFaults = p => p.evaluate(() => {
     const out = [], seen = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.opacity !== '0' && !e.closest('.sr-only,[hidden],[inert]'); };
+    // A photo may be wider than its frame on purpose. Text may not.
+    const textOutside = e => { const box = e.getBoundingClientRect(), walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), line = document.createRange(); while (walk.nextNode()) { if (!walk.currentNode.data.trim()) { continue; } line.selectNodeContents(walk.currentNode); if ([...line.getClientRects()].some(t => t.right > box.right + 2 || t.left < box.left - 2)) { return true; } } return false; };
     document.querySelectorAll('h1,h2,h3,p,a,button,li,dt,dd,label,legend').forEach(e => {
-        if (seen(e) && !e.matches('.sr-only,.skip,.trap *') && ['hidden', 'clip'].includes(getComputedStyle(e).overflowX) && e.scrollWidth > e.clientWidth + 2) { out.push('cut: ' + e.textContent.trim().slice(0, 40)); }
+        if (seen(e) && !e.matches('.sr-only,.skip,.trap *') && ['hidden', 'clip'].includes(getComputedStyle(e).overflowX) && e.scrollWidth > e.clientWidth + 2 && textOutside(e)) { out.push('cut: ' + e.textContent.trim().slice(0, 40)); }
     });
     const controls = [...document.querySelectorAll('main a.btn, main button, .foot a, .foot button, .bar a, .bar button')].filter(seen).map(e => [e, e.getBoundingClientRect()]);
     controls.forEach(([a, x], i) => controls.slice(i + 1).forEach(([b, y]) => {
@@ -63,7 +65,8 @@ async function everyPage(browser, lang, size) {
             check(`${at} has no cut text or overlapping buttons`, !faults.length, faults.slice(0, 4).join(' | '));
             const a11y = await page.evaluate(() => ({
                 h1: document.querySelectorAll('h1').length, alt: [...document.images].filter(i => !i.hasAttribute('alt') && !i.closest('dialog')).length, size: [...document.images].filter(i => !i.closest('dialog') && !(i.getAttribute('width') && i.getAttribute('height'))).length,
-                nameless: [...document.querySelectorAll('a,button')].filter(e => !(e.textContent.trim() || e.getAttribute('aria-label') || e.querySelector('img[alt]:not([alt=""]),svg[aria-label]'))).length,
+                // A photo link beside the same text link is hidden from screen readers, and must then be out of the Tab order too.
+                nameless: [...document.querySelectorAll('a,button')].filter(e => !(e.matches('[aria-hidden="true"][tabindex="-1"]') || e.textContent.trim() || e.getAttribute('aria-label') || e.querySelector('img[alt]:not([alt=""]),svg[aria-label]'))).length,
                 unlabelled: [...document.querySelectorAll('input:not([type=hidden]),select,textarea')].filter(e => !e.labels?.length && !e.getAttribute('aria-label') && !e.getAttribute('aria-labelledby')).length,
             }));
             check(`${at} headings, photo texts and labels`, a11y.h1 === 1 && !a11y.alt && !a11y.size && !a11y.nameless && !a11y.unlabelled, JSON.stringify(a11y));

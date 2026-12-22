@@ -8,7 +8,7 @@
 </div>
 <div class="wrap service-list">
     @foreach (\App\Support\SiteData::services() as $s)
-        @php($img = collect([$s->image, $s->heroImage])->first(fn ($i) => \App\Support\SiteData::mayShow($i)))
+        @php($img = \App\Support\SiteData::serviceImage($s))
         <article @class(['service-row', 'no-photo' => ! $img])>
             @if ($img)<a class="service-photo" href="{{ $s->url() }}" tabindex="-1" aria-hidden="true"><x-photo :image="$img" sizes="(min-width: 1680px) 716px, (min-width: 900px) 43vw, 92vw" :width="1280" /></a>@endif
             <div class="service-text">

@@ -274,7 +274,7 @@ return [
         'h_use' => 'What we use it for',
         'use' => 'We use it to reply to you and to prepare your consultation. We do not sell it or share it for advertising. Attached files are stored privately and only our team can open them.',
         'h_cookies' => 'Cookies and statistics',
-        'cookies' => 'This site uses one session cookie that the enquiry form needs, and remembers your light or dark choice on your device. We count page views without cookies and without storing who you are.',
+        'cookies' => 'This site uses only the essential cookies that the enquiry form needs, and remembers your light or dark choice on your device. We count page views without cookies and without storing who you are.',
         'h_rights' => 'Your choices',
         'rights' => 'You can ask us to show, correct or delete your information by writing to :email.',
     ],

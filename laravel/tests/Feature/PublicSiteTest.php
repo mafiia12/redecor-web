@@ -134,6 +134,25 @@ class PublicSiteTest extends TestCase
         $this->assertEqualsCanonicalizing([$photos[0], $photos[1]], array_unique(array_intersect($photos, $loaded)), 'the projects page');
     }
 
+    public function test_a_service_without_an_approved_photo_borrows_the_cover_of_an_approved_project(): void
+    {
+        $hidden = $this->project('Hidden Villa');
+        Service::where('slug', 'fit-out')->update(['image_id' => $hidden->cover()->image_id, 'hero_image_id' => null]);
+        Service::where('slug', '!=', 'fit-out')->update(['image_id' => null, 'hero_image_id' => null]);
+        $fallback = $this->live($this->project('Any Office'));
+        $used = $this->project('Fitted Shop');
+        $used->services()->attach(Service::where('slug', 'fit-out')->value('id'));
+        $used = $this->live($used);
+
+        $photo = fn (string $page, string $slug) => preg_match('#href="[^"]*/services/'.$slug.'"[^>]*>\s*<img[^>]*src="[^"]*/media/([0-9a-f]{32})#', $page, $m) ? $m[1] : null;
+        $page = $this->get('/')->assertOk()->assertDontSee($hidden->cover()->image->key)->getContent();
+        $this->assertSame($used->cover()->image->key, $photo($page, 'fit-out'), 'the project that used the service comes first');
+        $this->assertSame($fallback->cover()->image->key, $photo($page, 'construction'));
+        $this->assertNull($photo($page, 'design-technical'), 'no photo is shown twice');
+        $this->get('/services')->assertOk()->assertSee($used->cover()->image->key);
+        $this->get('/services/fit-out')->assertOk()->assertSee($used->cover()->image->key)->assertDontSee($hidden->cover()->image->key);
+    }
+
     public function test_dark_is_the_default_look(): void
     {
         $this->get('/')->assertSee('content="#1E2022"', false)->assertDontSee('data-theme="light"', false);
