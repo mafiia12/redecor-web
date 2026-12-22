@@ -38,3 +38,11 @@ jobs:
       - run: composer audit --no-dev
       - run: vendor/bin/pint --test
       - run: php artisan test
+      - name: Browser test
+        if: matrix.db == 'mysql:8.0'
+        run: |
+          php -r '$p = new PDO("mysql:host=127.0.0.1", "root", "ci"); $p->exec("CREATE DATABASE redecor_browser_test CHARACTER SET utf8mb4");'
+          php artisan filament:assets
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          node tests/browser/run.js
