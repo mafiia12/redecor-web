@@ -33,6 +33,7 @@ use App\Models\Testimonial;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -207,5 +208,45 @@ class PanelContentTest extends TestCase
         Livewire::test(ListProjects::class)->assertOk()->assertActionHidden('create')->assertActionHidden(TestAction::make('publish')->table($project))->assertActionHidden(TestAction::make('edit')->table($project));
         Livewire::test(ManagePreviewLinks::class)->assertActionHidden('issue');
         Livewire::test(Texts::class)->searchTable('home.h1')->assertActionHidden(TestAction::make('edit')->table('home.h1'));
+    }
+
+    public function test_two_projects_with_the_same_name_get_their_own_addresses(): void
+    {
+        $this->as($this->user('editor'));
+        $data = ['title_en' => 'Blue Hall', 'categories' => [Category::first()->id], 'type' => 'office', 'country' => 'eg'];
+        Livewire::test(CreateProject::class)->fillForm($data)->call('create')->assertHasNoFormErrors();
+        Livewire::test(CreateProject::class)->fillForm($data)->call('create')->assertHasNoFormErrors();
+        Livewire::test(CreateProject::class)->fillForm(['title_en' => '***'] + $data)->call('create')->assertHasNoFormErrors();
+        Livewire::test(CreateProject::class)->fillForm(['title_en' => str_repeat('long ', 39)] + $data)->call('create')->assertHasNoFormErrors();
+        Livewire::test(CreateProject::class)->fillForm(['title_en' => str_repeat('long ', 39)] + $data)->call('create')->assertHasNoFormErrors();
+        $slugs = Project::orderBy('id')->pluck('slug')->all();
+        $this->assertSame(['blue-hall', 'blue-hall-2', 'project'], array_slice($slugs, 0, 3));
+        $this->assertCount(5, array_unique($slugs));
+        $this->assertLessThanOrEqual(120, max(array_map('strlen', $slugs)));
+
+        $first = Project::first();
+        $first->update(['title_en' => 'Green Hall']);
+        $this->assertSame('blue-hall', $first->fresh()->slug, 'a new name does not break the address');
+    }
+
+    public function test_a_redirect_that_would_trap_visitors_or_hide_the_panel_is_refused(): void
+    {
+        $this->as($this->user());
+        $try = fn (array $data) => Livewire::test(ManageRedirects::class)->callAction('create', $data + ['code' => 301, 'is_active' => true]);
+        $try(['from_path' => '/one', 'to_path' => '/two'])->assertHasNoActionErrors();
+        $try(['from_path' => '/two', 'to_path' => '/three'])->assertHasNoActionErrors();
+        foreach (['/three' => '/one', '/three/' => '/one#top', '/same' => '/same/?x=1', '/round' => url('/round')] as $from => $to) {
+            $try(['from_path' => $from, 'to_path' => $to])->assertHasActionErrors(['to_path']);
+        }
+        foreach (['/', '//', '/ar/', '/admin', '/admin/projects', '/media/x', '/livewire/update', '/up', '/one/', '/one?x=1', 'https://example.test/one'] as $from) {
+            $try(['from_path' => $from, 'to_path' => '/about'])->assertHasActionErrors(['from_path']);
+        }
+        $this->assertSame(2, Redirect::whereIn('from_path', ['/one', '/two', '/three', '/same', '/round', '/', '/ar', '/up'])->count());
+
+        $two = Redirect::where('from_path', '/two')->sole();
+        Livewire::test(ManageRedirects::class)->callAction(TestAction::make('edit')->table($two), ['to_path' => '/one'])->assertHasActionErrors(['to_path']);
+        Livewire::test(ManageRedirects::class)->callAction(TestAction::make('edit')->table($two), ['to_path' => '/about'])->assertHasNoActionErrors();
+        $this->expectException(ValidationException::class);
+        Redirect::create(['from_path' => '/about', 'to_path' => '/one']);
     }
 }

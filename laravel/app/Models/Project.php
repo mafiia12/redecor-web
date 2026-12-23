@@ -145,7 +145,15 @@ class Project extends Model
     protected static function booted(): void
     {
         static::saving(function (Project $p) {
-            $p->slug = str($p->slug ?: $p->title_en)->slug()->limit(120, '')->toString();
+            if ($p->exists && ! $p->isDirty('slug')) {
+                return;
+            }
+            $base = str($p->slug ?: $p->title_en)->slug()->toString() ?: 'project';
+            for ($n = 1, $slug = ''; $slug === '' || static::where('slug', $slug)->whereKeyNot($p->id)->exists(); $n++) {
+                $end = $n > 1 ? "-{$n}" : '';
+                $slug = rtrim(substr($base, 0, 120 - strlen($end)), '-').$end;
+            }
+            $p->slug = $slug;
         });
     }
 }
