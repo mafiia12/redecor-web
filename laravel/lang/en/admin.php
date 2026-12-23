@@ -101,6 +101,7 @@ return [
         'too_many' => 'At most :n rows at a time.',
         'same_row' => 'Same project as row :row.',
         'exists' => 'Already exists, left as it is.',
+        'list' => 'One value is needed here, not a list.',
         'ignored' => 'Unknown columns were not used: :columns',
     ],
     'import_action' => [
@@ -115,11 +116,19 @@ return [
         'big_zip' => ':name holds too many or too large files.',
         'too_many' => 'At most :n photos at a time.',
         'bad_name' => 'The file name does not follow the pattern and is not in the CSV.',
+        'two_fit' => 'Two or more photos are called :name. Write the folder with it in the CSV.',
+        'long_alt' => 'The description is longer than :n characters.',
         'bad_kind' => 'Choose render or executed.',
         'no_project' => 'No project has the address ":slug".',
         'same_as' => 'Same file as :name.',
         'already' => 'Already in this project.',
         'weak' => 'Below the quality standard:',
+    ],
+    'restore' => [
+        'not_ours' => 'This is not a backup made by this site, or it is damaged. Nothing was changed.',
+        'cut_short' => 'The backup file is cut short. Nothing was changed.',
+        'files' => 'The photos could not be copied. Check the disk space. The content is as it was.',
+        'undone' => 'The backup could not be loaded, so the site was put back as it was.',
     ],
     'export' => [
         'enquiries' => [

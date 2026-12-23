@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Services\Backup;
 use Illuminate\Console\Command;
+use RuntimeException;
 
 class RestoreSite extends Command
 {
@@ -22,8 +23,13 @@ class RestoreSite extends Command
         if (! $this->option('yes') && ! $this->confirm('This replaces the current content of '.config('database.connections.mysql.database').'. Continue?')) {
             return self::FAILURE;
         }
-        $before = $backup->restore($file);
-        $this->call('cache:clear');
+        try {
+            $before = $backup->restore($file);
+        } catch (RuntimeException $e) {
+            $this->error($e->getMessage());
+
+            return self::FAILURE;
+        }
         $this->info('Restored. The previous state is in '.$before);
 
         return self::SUCCESS;

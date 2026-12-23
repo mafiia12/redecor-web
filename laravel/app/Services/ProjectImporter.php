@@ -104,11 +104,11 @@ class ProjectImporter
         $seen = [];
         $plan = [];
         foreach ($rows as $n => $raw) {
-            $notes = [];
-            $values = $this->clean($raw, $notes);
+            $notes = $lists = [];
+            $values = $this->clean($raw, $notes, $lists);
             $slug = (string) str($values['slug'] ?? $values['title_en'] ?? '')->slug()->limit(120, '');
             $known = $existing->has($slug);
-            $errors = $this->validate($values, $known);
+            $errors = array_values($lists + $this->validate($values, $known));
             if ($slug !== '' && isset($seen[$slug])) {
                 $errors[] = __('admin.import.same_row', ['row' => $seen[$slug]]);
             }
@@ -191,7 +191,7 @@ class ProjectImporter
         (new Xlsx($book))->save($target);
     }
 
-    private function clean(array $raw, array &$notes): array
+    private function clean(array $raw, array &$notes, array &$errors): array
     {
         $unknown = array_diff(array_filter(array_keys($raw)), array_keys(self::COLUMNS));
         if ($unknown) {
@@ -203,8 +203,13 @@ class ProjectImporter
             if (is_array($v) ? $v === [] : trim((string) $v) === '') {
                 continue;
             }
+            if (is_array($v) && ! in_array($col, ['categories', 'services'], true)) {
+                $errors[$col] = $col.': '.__('admin.import.list');
+
+                continue;
+            }
             $out[$col] = match ($col) {
-                'categories', 'services' => is_array($v) ? array_values($v) : array_values(array_filter(array_map(fn ($x) => strtolower(trim($x)), preg_split('/[,،;]/u', (string) $v)))),
+                'categories', 'services' => is_array($v) ? array_values(array_map(fn ($x) => is_scalar($x) ? strtolower(trim((string) $x)) : '?', $v)) : array_values(array_filter(array_map(fn ($x) => strtolower(trim($x)), preg_split('/[,،;]/u', (string) $v)))),
                 'featured' => is_bool($v) ? $v : (['1' => true, 'yes' => true, 'y' => true, 'true' => true, '0' => false, 'no' => false, 'n' => false, 'false' => false][strtolower(trim((string) $v))] ?? 'x'),
                 'country', 'type', 'stage', 'slug' => strtolower(trim((string) $v)),
                 'area_m2' => str_replace(',', '', trim((string) $v)),
@@ -224,11 +229,12 @@ class ProjectImporter
             'stage' => ['in:'.implode(',', config('redecor.stages'))], 'featured' => ['boolean'],
             'categories.*' => ['exists:categories,slug'], 'services.*' => ['exists:services,slug'],
             'city_en' => ['max:100'], 'city_ar' => ['max:100'], 'client_name' => ['max:200'],
-            'year' => ['integer', 'between:1990,'.(now()->year + 5)], 'area_m2' => ['numeric', 'between:1,9999999'], 'sort_order' => ['integer'],
+            'year' => ['integer', 'between:1990,'.(now()->year + 5)], 'area_m2' => ['numeric', 'between:1,9999999'], 'sort_order' => ['integer', 'between:0,1000000'],
             'tagline_en' => ['max:300'], 'tagline_ar' => ['max:300'], 'scope_en' => ['max:300'], 'scope_ar' => ['max:300'],
+            'summary_en' => ['max:1000'], 'summary_ar' => ['max:1000'], 'story_en' => ['max:6000'], 'story_ar' => ['max:6000'], 'details_en' => ['max:6000'], 'details_ar' => ['max:6000'],
         ];
         $check = Validator::make($values, $rules);
 
-        return collect($check->errors()->messages())->map(fn ($m, $col) => $col.': '.$m[0])->values()->all();
+        return collect($check->errors()->messages())->map(fn ($m, $col) => $col.': '.$m[0])->all();
     }
 }

@@ -4,13 +4,17 @@ namespace Tests\Feature;
 
 use App\Models\Project;
 use App\Models\Service;
+use App\Models\Setting;
 use App\Services\Backup;
 use App\Services\Readiness;
 use Database\Seeders\BaseContentSeeder;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Schema;
+use RuntimeException;
 use Tests\MakesContent;
 
 /** Backups replace whole tables, so these tests empty the database instead of rolling back. */
@@ -108,5 +112,80 @@ class OperationsTest extends BaseTestCase
         $this->artisan('redecor:create-admin', ['email' => 'Owner@example.test', '--name' => 'Owner'])->expectsQuestion('Password (12 characters or more)', 'weak')->assertFailed();
         $this->artisan('redecor:create-admin', ['email' => 'Owner@example.test', '--name' => 'Owner'])->expectsQuestion('Password (12 characters or more)', self::PASSWORD)->assertSuccessful();
         $this->assertDatabaseHas('users', ['email' => 'owner@example.test', 'role' => 'admin']);
+    }
+
+    /** Writes a changed copy of a backup, the way a broken download or a full disk would. */
+    private function changed(string $backup, \Closure $change): string
+    {
+        $copy = Backup::dir().'/db-changed.sql.gz';
+        file_put_contents($copy, gzencode($change(gzdecode(file_get_contents($backup)))));
+
+        return $copy;
+    }
+
+    public function test_a_damaged_backup_is_refused_before_anything_changes(): void
+    {
+        $this->project('Old Hall', photos: 0);
+        $backup = app(Backup::class)->database();
+        $this->project('New Hall', photos: 0);
+        $half = Backup::dir().'/db-half.sql.gz';
+        file_put_contents($half, substr(file_get_contents($backup), 0, (int) (filesize($backup) / 2)));
+        $files = [
+            $half,
+            $this->changed($backup, fn ($sql) => substr($sql, 0, strpos($sql, 'CREATE TABLE `projects`'))),
+            $this->changed($backup, fn ($sql) => 'a text file'),
+        ];
+        foreach ($files as $file) {
+            try {
+                app(Backup::class)->restore($file);
+                $this->fail('A damaged file was accepted.');
+            } catch (RuntimeException $e) {
+                $this->assertSame(RuntimeException::class, $e::class, $e->getMessage());
+            }
+            $this->assertSame(['New Hall', 'Old Hall'], Project::orderBy('title_en')->pluck('title_en')->all());
+        }
+    }
+
+    public function test_a_restore_that_stops_half_way_puts_the_site_back(): void
+    {
+        $this->project('Old Hall', photos: 0);
+        $backup = app(Backup::class)->database();
+        $this->project('New Hall', photos: 0);
+        $bad = $this->changed($backup, fn ($sql) => str_replace('INSERT INTO `services`', 'INSERT INTO `no_such_table`', $sql));
+        try {
+            app(Backup::class)->restore($bad);
+            $this->fail('A broken file was accepted.');
+        } catch (RuntimeException $e) {
+            $this->assertSame(RuntimeException::class, $e::class, $e->getMessage());
+        }
+        $this->assertSame(['New Hall', 'Old Hall'], Project::orderBy('title_en')->pluck('title_en')->all());
+        $this->assertGreaterThan(0, Service::count());
+    }
+
+    public function test_a_backup_from_an_older_version_gets_the_tables_of_this_version(): void
+    {
+        $before = Schema::getColumnListing('projects');
+        $all = Schema::getTableListing(schemaQualified: false);
+        Artisan::call('migrate:rollback', ['--step' => 2]);
+        $this->assertNotEquals([$before, $all], [Schema::getColumnListing('projects'), Schema::getTableListing(schemaQualified: false)], 'the later migrations add tables');
+        $backup = app(Backup::class)->database();
+        Artisan::call('migrate');
+        DB::statement('CREATE TABLE IF NOT EXISTS of_another_program (id int)');
+
+        app(Backup::class)->restore($backup);
+
+        $this->assertSame($before, Schema::getColumnListing('projects'));
+        $this->assertEqualsCanonicalizing([...$all, 'of_another_program'], Schema::getTableListing(schemaQualified: false));
+        DB::statement('DROP TABLE of_another_program');
+    }
+
+    public function test_the_site_reads_the_restored_texts_at_once(): void
+    {
+        Setting::put('org_name', 'Before');
+        $backup = app(Backup::class)->database();
+        Setting::put('org_name', 'After');
+        $this->assertSame('After', Setting::get('org_name'));
+        app(Backup::class)->restore($backup);
+        $this->assertSame('Before', Setting::get('org_name'));
     }
 }

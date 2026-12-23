@@ -112,7 +112,69 @@ class BulkWorkTest extends TestCase
     {
         $this->project('Blue Hall', photos: 0);
         $map = app(BulkPhotos::class)->mapping($this->csv("filename,project_slug,order,kind,is_cover,alt_en,alt_ar\nIMG_1.jpg,blue-hall,4,executed,yes,Hall,القاعة\n")->getRealPath());
-        $plan = app(BulkPhotos::class)->plan(['img_1.JPG' => $this->jpeg(2500, 1500)], $map);
+        $plan = app(BulkPhotos::class)->plan([['name' => 'img_1.JPG', 'path' => $this->jpeg(2500, 1500)]], $map);
         $this->assertSame(['create', 4, true, 'القاعة'], [$plan[0]['action'], $plan[0]['order'], $plan[0]['cover'], $plan[0]['alt_ar']]);
+    }
+
+    /** @param array<string, string> $entries name inside the ZIP => path */
+    private function zip(array $entries): string
+    {
+        $zip = new ZipArchive;
+        $path = tempnam(sys_get_temp_dir(), 'rd').'.zip';
+        $zip->open($path, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+        foreach ($entries as $name => $file) {
+            $zip->addFile($file, $name);
+        }
+        $zip->close();
+
+        return $path;
+    }
+
+    public function test_photos_with_the_same_name_in_different_folders_are_all_kept(): void
+    {
+        $blue = $this->project('Blue Hall', photos: 0);
+        $red = $this->project('Red Hall', photos: 0);
+        $zip = $this->zip(['blue/1.jpg' => $this->jpeg(1700, 1000, 11), 'red/1.jpg' => $this->jpeg(1700, 1000, 61), 'red/2.jpg' => $this->jpeg(1700, 1000, 99)]);
+        $map = $this->csv("filename,project_slug,order,kind\nblue/1.jpg,blue-hall,1,render\nred\\1.jpg,red-hall,1,render\n2.jpg,red-hall,2,executed\n", 'map.csv');
+
+        $page = Livewire::test(BulkPhotosPage::class)->fillForm(['files' => [$this->drop($zip, 'all.zip')], 'map' => $map, 'override' => false])->call('check')->assertHasNoFormErrors();
+        $this->assertSame(['blue/1.jpg', 'red/1.jpg', 'red/2.jpg'], array_column($page->get('plan'), 'name'));
+        $this->assertSame(['create' => 3], array_count_values(array_column($page->get('plan'), 'action')));
+        $page->callAction(TestAction::make('apply')->schemaComponent('steps', 'content'));
+        $this->assertSame([1, 2], [$blue->photos()->count(), $red->photos()->count()]);
+    }
+
+    public function test_a_name_in_the_csv_that_fits_two_photos_is_not_guessed(): void
+    {
+        $this->project('Blue Hall', photos: 0);
+        $files = [['name' => 'a/1.jpg', 'path' => $this->jpeg(1700, 1000, 12)], ['name' => 'b/1.jpg', 'path' => $this->jpeg(1700, 1000, 62)]];
+        $map = app(BulkPhotos::class)->mapping($this->csv("filename,project_slug,order,kind\n1.jpg,blue-hall,1,render\n")->getRealPath());
+        $plan = app(BulkPhotos::class)->plan($files, $map);
+        $this->assertSame(['reject', 'reject'], array_column($plan, 'action'));
+        $this->assertSame(__('admin.bulk.two_fit', ['name' => '1.jpg']), $plan[0]['reason']);
+        $this->assertNotSame('admin.bulk.two_fit', $plan[0]['reason']);
+    }
+
+    public function test_a_description_that_is_too_long_is_reported_in_the_check(): void
+    {
+        $this->project('Blue Hall', photos: 0);
+        $map = app(BulkPhotos::class)->mapping($this->csv('filename,project_slug,order,kind,alt_en'."\n1.jpg,blue-hall,1,render,".str_repeat('a', 400)."\n")->getRealPath());
+        $plan = app(BulkPhotos::class)->plan([['name' => '1.jpg', 'path' => $this->jpeg(1700, 1000, 13)]], $map);
+        $this->assertSame('reject', $plan[0]['action']);
+        $this->assertStringContainsString('300', $plan[0]['reason']);
+    }
+
+    public function test_a_json_file_with_lists_inside_the_cells_gets_a_clear_answer(): void
+    {
+        $file = $this->csv(json_encode([['title_en' => ['a', 'b'], 'type' => 'office', 'country' => 'eg'], 'x', ['title_en' => 'Fine', 'type' => 'office', 'country' => ['eg']]]), 'projects.json');
+        $page = Livewire::test(ImportProjects::class)->fillForm(['file' => $file])->call('check');
+        $this->assertNotContains('create', array_column($page->get('plan') ?? [], 'action'));
+        $this->assertSame(0, Project::count());
+    }
+
+    public function test_a_photo_map_saved_by_excel_with_semicolons_is_read(): void
+    {
+        $map = app(BulkPhotos::class)->mapping($this->csv("filename;project_slug;order;kind;alt_en\n1.jpg;blue-hall;3;render;\"Hall, seen from the door\"\n")->getRealPath());
+        $this->assertSame(['blue-hall', '3', 'Hall, seen from the door'], [$map['1.jpg']['project_slug'], $map['1.jpg']['order'], $map['1.jpg']['alt_en']]);
     }
 }

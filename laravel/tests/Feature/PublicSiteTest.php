@@ -2,12 +2,12 @@
 
 namespace Tests\Feature;
 
-use App\Models\Office;
 use App\Models\Approval;
 use App\Models\Category;
 use App\Models\Client;
 use App\Models\CopyOverride;
 use App\Models\Image;
+use App\Models\Office;
 use App\Models\PreviewLink;
 use App\Models\Service;
 use App\Models\Setting;

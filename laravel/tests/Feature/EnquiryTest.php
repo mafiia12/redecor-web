@@ -2,15 +2,15 @@
 
 namespace Tests\Feature;
 
-use Illuminate\Support\Facades\URL;
-use Illuminate\Http\Request;
-use App\Services\AttachmentInspector;
 use App\Mail\EnquiryDigest;
 use App\Mail\NewEnquiry;
 use App\Models\Enquiry;
+use App\Services\AttachmentInspector;
 use App\Services\EnquiryMailer;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 use ZipArchive;
