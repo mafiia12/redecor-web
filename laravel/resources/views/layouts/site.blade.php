@@ -54,7 +54,8 @@
     <a class="brand" href="{{ lroute('home') }}"><x-logo :title="copy_text('brand')" /></a>
     <div class="bar-end">
         <a class="lang" href="{{ $seo->urls[$other] }}" lang="{{ $other }}" hreflang="{{ $other }}"><span aria-hidden="true">{{ copy_text('nav.language') }}</span><span class="sr-only">{{ copy_text('nav.language_label') }}</span></a>
-        <a class="bar-cta" href="{{ lroute('contact') }}">{{ copy_text('nav.plan') }}</a>
+        <button class="bar-theme" type="button" data-theme-toggle aria-label="{{ copy_text('nav.theme') }}"><x-glyph name="theme" /></button>
+        <a class="bar-cta" href="{{ lroute('contact') }}"><span class="cta-full">{{ copy_text('nav.plan') }}</span><span class="cta-short">{{ copy_text('nav.plan_short') }}</span></a>
     </div>
 </header>
 

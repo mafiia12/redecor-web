@@ -12,6 +12,7 @@ return [
         'clients' => 'عملاؤنا',
         'about' => 'من نحن',
         'contact' => 'تواصل معنا',
+        'plan_short' => 'خطط',
         'plan' => 'ابدأ مشروعك',
         'main' => 'القائمة الرئيسية',
         'language' => 'English',

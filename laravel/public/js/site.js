@@ -75,17 +75,37 @@
     var menu = $('#menu'), opener = $('#menu-open');
     if (menu && opener) {
         var rest = $$('body > :not(#menu):not(script)');
+        var closing = false;
         var setMenu = function (open) {
-            menu.hidden = !open;
-            opener.setAttribute('aria-expanded', String(open));
-            root.classList.toggle('menu-open', open);
-            rest.forEach(function (el) { el.inert = open; });
-            (open ? $('#menu-close') : opener).focus({ preventScroll: true });
+            if (open) {
+                closing = false;
+                menu.classList.remove('is-closing');
+                menu.hidden = false;
+                opener.setAttribute('aria-expanded', 'true');
+                root.classList.add('menu-open');
+                rest.forEach(function (el) { el.inert = true; });
+                $('#menu-close').focus({ preventScroll: true });
+                return;
+            }
+            if (menu.hidden || closing) { return; }
+            opener.setAttribute('aria-expanded', 'false');
+            rest.forEach(function (el) { el.inert = false; });
+            opener.focus({ preventScroll: true });
+            var finish = function () {
+                closing = false;
+                menu.hidden = true;
+                menu.classList.remove('is-closing');
+                root.classList.remove('menu-open');
+            };
+            if (still) { finish(); return; }
+            closing = true;
+            menu.classList.add('is-closing');
+            setTimeout(finish, 230);
         };
         opener.addEventListener('click', function () { setMenu(true); });
         $('#menu-close').addEventListener('click', function () { setMenu(false); });
         d.addEventListener('keydown', function (e) {
-            if (menu.hidden) { return; }
+            if (menu.hidden || closing) { return; }
             if (e.key === 'Escape') { setMenu(false); }
             if (e.key === 'Tab') {
                 var f = $$('a[href], button', menu), first = f[0], end = f[f.length - 1];

@@ -12,6 +12,7 @@ return [
         'clients' => 'Our clients',
         'about' => 'About',
         'contact' => 'Contact',
+        'plan_short' => 'Plan',
         'plan' => 'Plan a project',
         'main' => 'Main menu',
         'language' => 'عربي',
