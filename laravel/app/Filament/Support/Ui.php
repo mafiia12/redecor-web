@@ -31,6 +31,21 @@ use RuntimeException;
 /** Form fields and buttons that several screens share. */
 class Ui
 {
+    /** The largest single file, in KB, that both we and the server's PHP settings accept. */
+    public static function uploadLimit(int $wanted, ?string $perFile = null, ?string $perRequest = null): int
+    {
+        $perFile = ini_parse_quantity($perFile ?? (string) ini_get('upload_max_filesize')) / 1024;
+        // The request holds a few lines besides the file.
+        $perRequest = ini_parse_quantity($perRequest ?? (string) ini_get('post_max_size')) / 1024 - 64;
+
+        return (int) min($wanted, $perFile > 0 ? $perFile : $wanted, $perRequest > 0 ? $perRequest : $wanted);
+    }
+
+    public static function megabytes(int $kb): string
+    {
+        return round($kb / 1024).'MB';
+    }
+
     /** @return array<string, string> choices for a config list, with labels from the language files */
     public static function options(string $configKey, string $langPrefix): array
     {
@@ -52,7 +67,7 @@ class Ui
     public static function photo(string $name, string $label): FileUpload
     {
         return FileUpload::make($name)->label($label)
-            ->image()->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])->maxSize(config('redecor.image.max_upload_kb'))
+            ->image()->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])->maxSize(self::uploadLimit(config('redecor.image.max_upload_kb')))
             ->fetchFileInformation(false)
             ->afterStateHydrated(fn (FileUpload $component, $state) => $component->rawState(filled($state) ? [(string) Str::uuid() => (string) $state] : []))
             ->getUploadedFileUsing(function (string $file): ?array {
@@ -101,6 +116,15 @@ class Ui
         return ['approved' => 'success', 'pending' => 'warning', 'rejected' => 'danger', 'revoked' => 'danger'][$state] ?? 'gray';
     }
 
+    /** Publishing an item that visitors would still not see is refused, with the reason. */
+    private static function publish(Project|Client $record): void
+    {
+        if ($record->permission() === 'approved' && $reason = $record->publishBlocker()) {
+            throw ValidationException::withMessages(['published' => $reason]);
+        }
+        $record->update(['published' => true]);
+    }
+
     public static function publishAction(): Action
     {
         return Action::make('publish')
@@ -110,7 +134,7 @@ class Ui
             ->requiresConfirmation()
             ->authorize('update')
             ->action(fn (Project|Client $record) => self::attempt(
-                fn () => $record->fresh()->update(['published' => ! $record->published]),
+                fn () => $record->published ? $record->fresh()->update(['published' => false]) : self::publish($record->fresh()),
                 $record->published ? 'اتشال من الموقع.' : 'اتنشر على الموقع.',
             ));
     }
@@ -127,7 +151,7 @@ class Ui
             TextInput::make('approver_organization')->label('الجهة')->maxLength(160),
             DatePicker::make('approval_date')->label('تاريخ الموافقة')->maxDate(now()->endOfDay())->default(today()),
             Textarea::make('evidence_note')->label('الدليل')->placeholder('مثال: إيميل بتاريخ كذا، رسالة WhatsApp، عقد')->rows(2)->maxLength(500),
-            FileUpload::make('evidence')->label('ملف الدليل (اختياري)')->storeFiles(false)->maxSize(15360)->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])->helperText('PDF أو صورة، حتى 15MB. بيتحفظ في مكان خاص مش على الموقع.'),
+            FileUpload::make('evidence')->label('ملف الدليل (اختياري)')->storeFiles(false)->maxSize(self::uploadLimit(15360))->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])->helperText('PDF أو صورة، حتى '.self::megabytes(self::uploadLimit(15360)).'. بيتحفظ في مكان خاص مش على الموقع.'),
         ];
     }
 
@@ -166,15 +190,24 @@ class Ui
             ->schema([...self::approvalFields($subject), Toggle::make('publish')->label('انشرهم على الموقع بعد التسجيل')])
             ->deselectRecordsAfterCompletion()
             ->action(function (Collection $records, array $data) {
-                self::attempt(function () use ($records, $data) {
+                $left = [];
+                self::attempt(function () use ($records, $data, &$left) {
                     foreach ($records as $record) {
                         $record = $record->fresh();
                         self::recordApproval($record, $data);
-                        if ($data['publish'] && $record->permission() === 'approved') {
+                        if (! $data['publish'] || $record->permission() !== 'approved') {
+                            continue;
+                        }
+                        if ($reason = $record->publishBlocker()) {
+                            $left[] = ($record->title_ar ?: $record->title_en ?: $record->name).': '.$reason;
+                        } else {
                             $record->update(['published' => true]);
                         }
                     }
                 }, 'اتسجلت الموافقة لعدد '.$records->count().'.');
+                if ($left) {
+                    Notification::make()->warning()->title('اتسابوا مخفيين')->body(implode("\n", $left))->persistent()->send();
+                }
             });
     }
 
@@ -183,10 +216,10 @@ class Ui
         return BulkAction::make($on ? 'publish' : 'unpublish')->label($on ? 'نشر المحدد' : 'إخفاء المحدد')->icon($on ? Heroicon::OutlinedRocketLaunch : Heroicon::OutlinedEyeSlash)
             ->authorize(fn () => auth()->user()->canEdit())->requiresConfirmation()->deselectRecordsAfterCompletion()
             ->action(function (Collection $records) use ($on) {
-                $ready = $on && config('redecor.enforce_approvals') ? $records->filter(fn ($r) => $r->permission() === 'approved') : $records;
+                $ready = $on ? $records->filter(fn ($r) => (! config('redecor.enforce_approvals') || $r->permission() === 'approved') && ! $r->publishBlocker()) : $records;
                 $ready->each(fn ($r) => $r->update(['published' => $on]));
                 $left = $records->count() - $ready->count();
-                Notification::make()->title(($on ? 'اتنشر ' : 'اتخفى ').$ready->count())->body($left ? "{$left} من غير موافقة، فاتسابوا مخفيين." : null)->status($left ? 'warning' : 'success')->send();
+                Notification::make()->title(($on ? 'اتنشر ' : 'اتخفى ').$ready->count())->body($left ? "{$left} من غير موافقة أو من غير صور، فاتسابوا مخفيين." : null)->status($left ? 'warning' : 'success')->send();
             });
     }
 }

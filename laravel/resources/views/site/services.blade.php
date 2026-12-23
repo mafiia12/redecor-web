@@ -18,8 +18,8 @@
                 @if ($s->sections)
                     <ul class="inline-list">
                         @foreach ($s->sections as $sec)
-                            @if (($sec['anchor'] ?? '') === 'included')@foreach ($sec['items'] ?? [] as $it)<li>{{ $it["title_{$l}"] ?: $it['title_en'] }}</li>@endforeach
-                            @else<li><a href="{{ $s->url() }}#{{ $sec['anchor'] ?? '' }}">{{ $sec["title_{$l}"] ?: $sec['title_en'] }}</a></li>@endif
+                            @if (($sec['anchor'] ?? '') === 'included')@foreach ($sec['items'] ?? [] as $it)<li>{{ ($it["title_{$l}"] ?? '') ?: ($it['title_en'] ?? '') }}</li>@endforeach
+                            @else<li><a href="{{ $s->url() }}#{{ $sec['anchor'] ?? '' }}">{{ ($sec["title_{$l}"] ?? '') ?: ($sec['title_en'] ?? '') }}</a></li>@endif
                         @endforeach
                     </ul>
                 @endif

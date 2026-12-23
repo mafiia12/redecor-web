@@ -49,6 +49,16 @@ class Project extends Model
         return $this->belongsTo(Client::class);
     }
 
+    protected function photoIds(): array
+    {
+        return $this->photos()->pluck('image_id')->all();
+    }
+
+    public function publishBlocker(): ?string
+    {
+        return $this->photos()->exists() ? null : __('admin.needs_photos');
+    }
+
     public function photos(): HasMany
     {
         return $this->hasMany(ProjectImage::class)->orderBy('sort_order')->orderBy('id');
@@ -66,7 +76,7 @@ class Project extends Model
 
     public function scopePubliclyVisible(Builder $q): Builder
     {
-        $q->where('published', true)->where('is_test', false)->where('title_en', 'not like', '%[%');
+        $q->where('published', true)->where('is_test', false)->where('title_en', 'not like', '%[%')->has('photos');
 
         return config('redecor.enforce_approvals') ? $q->where('publish_permission', 'approved') : $q;
     }
@@ -108,6 +118,16 @@ class Project extends Model
         return implode($locale === 'ar' ? '، ' : ', ', array_filter([$this->t('city', $locale), $country]));
     }
 
+    /** The client as a visitor may read it. A client from the list is named only after they agreed to appear on the site. */
+    public function clientLabel(): string
+    {
+        if (! $this->client) {
+            return $this->client_name;
+        }
+
+        return $this->client->mayBeNamed() ? $this->client->displayName() : '';
+    }
+
     /** Share of the fields a finished case study needs, for the readiness screen. */
     public function completeness(): array
     {
@@ -135,7 +155,15 @@ class Project extends Model
     protected static function booted(): void
     {
         static::saving(function (Project $p) {
-            $p->slug = str($p->slug ?: $p->title_en)->slug()->limit(120, '')->toString();
+            if ($p->exists && ! $p->isDirty('slug')) {
+                return;
+            }
+            $base = str($p->slug ?: $p->title_en)->slug()->toString() ?: 'project';
+            for ($n = 1, $slug = ''; $slug === '' || static::where('slug', $slug)->whereKeyNot($p->id)->exists(); $n++) {
+                $end = $n > 1 ? "-{$n}" : '';
+                $slug = rtrim(substr($base, 0, 120 - strlen($end)), '-').$end;
+            }
+            $p->slug = $slug;
         });
     }
 }

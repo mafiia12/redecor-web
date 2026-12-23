@@ -74,9 +74,10 @@ class ContentPack
         }
 
         DB::transaction(function () use ($row) {
+            $clientId = $row['client'] ? Client::where('name', $row['client'])->value('id') : null;
             $project = Project::create(Arr::except($row, ['categories', 'services', 'photos', 'client']) + [
-                'client_id' => $row['client'] ? Client::where('name', $row['client'])->value('id') : null,
-                'client_name' => $row['client'] ?? '',
+                'client_id' => $clientId,
+                'client_name' => $clientId ? '' : ($row['client'] ?? ''),
                 'published' => false,
             ]);
             $project->categories()->sync(Category::whereIn('slug', $row['categories'])->pluck('id'));
@@ -104,9 +105,12 @@ class ContentPack
         if (Client::exists()) {
             return;
         }
-        foreach ($this->pack['clients'] as $row) {
-            Client::create(Arr::except($row, ['image']) + ['logo_image_id' => $this->image($row['image'])->id, 'published' => false]);
-        }
+        // All of them or none: a half list would look finished the next time.
+        DB::transaction(function () {
+            foreach ($this->pack['clients'] as $row) {
+                Client::create(Arr::except($row, ['image']) + ['logo_image_id' => $this->image($row['image'])->id, 'published' => false]);
+            }
+        });
     }
 
     private function finish(): string

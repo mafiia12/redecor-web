@@ -25,17 +25,18 @@ class BulkPhotos
     public function __construct(private readonly ImageStore $store) {}
 
     /**
-     * Uploaded photos and ZIP files become a flat list of name => path. ZIPs are unpacked into $dir.
+     * Uploaded photos and ZIP files become one list. ZIPs are unpacked into $dir. Inside a ZIP the name keeps its
+     * folder, because "villa/1.jpg" and "office/1.jpg" are two photos.
      *
-     * @param  array<string, string>  $uploads  original name => path
-     * @return array<string, string>
+     * @param  list<array{name: string, path: string}>  $uploads
+     * @return list<array{name: string, path: string}>
      */
     public function expand(array $uploads, string $dir): array
     {
         $files = [];
-        foreach ($uploads as $name => $path) {
+        foreach ($uploads as ['name' => $name, 'path' => $path]) {
             if (! str_ends_with(strtolower($name), '.zip')) {
-                $files[$name] = $path;
+                $files[] = ['name' => $name, 'path' => $path];
 
                 continue;
             }
@@ -52,8 +53,8 @@ class BulkPhotos
             }
             File::ensureDirectoryExists($dir);
             for ($i = 0; $i < $zip->numFiles; $i++) {
-                $entry = $zip->getNameIndex($i);
-                $base = basename(str_replace('\\', '/', $entry));
+                $entry = str_replace('\\', '/', $zip->getNameIndex($i));
+                $base = basename($entry);
                 if (str_ends_with($entry, '/') || str_starts_with($base, '.') || ! preg_match('/\.(jpe?g|png|webp)$/i', $base)) {
                     continue;
                 }
@@ -61,7 +62,7 @@ class BulkPhotos
                 $target = $dir.'/'.bin2hex(random_bytes(8));
                 $in = $zip->getStreamIndex($i);
                 file_put_contents($target, $in);
-                $files[$base] = $target;
+                $files[] = ['name' => $entry, 'path' => $target];
             }
         }
         if (count($files) > self::MAX_FILES) {
@@ -77,16 +78,23 @@ class BulkPhotos
         if (! $path) {
             return [];
         }
+        if (! mb_check_encoding(file_get_contents($path), 'UTF-8')) {
+            throw new RuntimeException(__('admin.import.bad_csv'));
+        }
         $in = fopen($path, 'rb');
-        $header = array_map(fn ($h) => strtolower(trim(preg_replace('/^\xEF\xBB\xBF/', '', (string) $h))), fgetcsv($in, escape: '') ?: []);
+        // Excel separates with ; where the comma is the decimal sign.
+        $first = (string) fgets($in);
+        $separator = substr_count($first, ';') > substr_count($first, ',') ? ';' : ',';
+        rewind($in);
+        $header = array_map(fn ($h) => strtolower(trim(preg_replace('/^\xEF\xBB\xBF/', '', (string) $h))), fgetcsv($in, separator: $separator, escape: '') ?: []);
         $out = [];
-        while (($cells = fgetcsv($in, escape: '')) !== false) {
+        while (($cells = fgetcsv($in, separator: $separator, escape: '')) !== false) {
             $row = [];
             foreach ($header as $i => $h) {
                 $row[$h] = trim((string) ($cells[$i] ?? ''));
             }
             if (($row['filename'] ?? '') !== '') {
-                $out[strtolower($row['filename'])] = $row;
+                $out[self::key($row['filename'])] = $row;
             }
         }
         fclose($in);
@@ -94,21 +102,35 @@ class BulkPhotos
         return $out;
     }
 
-    /** Decides what would happen to every file. Writes nothing. */
+    /**
+     * Decides what would happen to every file. Writes nothing.
+     *
+     * @param  list<array{name: string, path: string}>  $files
+     */
     public function plan(array $files, array $mapping = [], bool $override = false): array
     {
         $projects = Project::with('photos.image')->get()->keyBy('slug');
+        $names = array_count_values(array_map(fn ($f) => self::key($f['name']), $files));
+        // A CSV may name a photo without its folder, as long as only one photo has that name.
+        $loose = array_count_values(array_map(fn ($f) => basename(self::key($f['name'])), $files));
         $seen = [];
         $plan = [];
-        foreach ($files as $name => $path) {
+        foreach ($files as ['name' => $name, 'path' => $path]) {
             $row = ['file' => $name, 'path' => $path, 'slug' => '', 'project' => '', 'order' => null, 'kind' => '', 'cover' => false, 'alt_en' => '', 'alt_ar' => '', 'warnings' => [], 'action' => 'reject', 'reason' => ''];
-            $m = $mapping[strtolower($name)] ?? null;
+            $key = self::key($name);
+            $base = basename($key);
+            $m = $mapping[$key] ?? (isset($names[$base]) ? null : ($mapping[$base] ?? null));
+            if ($m && (isset($mapping[$key]) ? $names[$key] : $loose[$base]) > 1) {
+                $plan[] = ['reason' => __('admin.bulk.two_fit', ['name' => $m['filename']])] + $row;
+
+                continue;
+            }
             if ($m) {
                 $row = array_merge($row, [
                     'slug' => $m['project_slug'] ?? '', 'order' => ctype_digit($m['order'] ?? '') ? (int) $m['order'] : null, 'kind' => strtolower($m['kind'] ?? ''),
                     'cover' => in_array(strtolower($m['is_cover'] ?? ''), ['1', 'true', 'yes', 'y', 'cover'], true), 'alt_en' => $m['alt_en'] ?? '', 'alt_ar' => $m['alt_ar'] ?? '',
                 ]);
-            } elseif (preg_match(self::NAME, $name, $hit)) {
+            } elseif (preg_match(self::NAME, basename($name), $hit)) {
                 $row = array_merge($row, ['slug' => strtolower($hit['slug']), 'order' => (int) $hit['nn'], 'kind' => strtolower($hit['kind']), 'cover' => ($hit['cover'] ?? '') !== '']);
             } else {
                 $plan[] = ['reason' => __('admin.bulk.bad_name')] + $row;
@@ -121,6 +143,8 @@ class BulkPhotos
                 $row['reason'] = __('admin.bulk.bad_kind');
             } elseif (! $project) {
                 $row['reason'] = __('admin.bulk.no_project', ['slug' => $row['slug']]);
+            } elseif (max(mb_strlen($row['alt_en']), mb_strlen($row['alt_ar'])) > 300) {
+                $row['reason'] = __('admin.bulk.long_alt', ['n' => 300]);
             } elseif (isset($seen[$sha])) {
                 [$row['action'], $row['reason']] = ['skip', __('admin.bulk.same_as', ['name' => $seen[$sha]])];
             } elseif ($project->photos->contains(fn ($p) => $p->image->sha256 === $sha)) {
@@ -158,7 +182,7 @@ class BulkPhotos
             }
             try {
                 $project = Project::where('slug', $row['slug'])->firstOrFail();
-                $image = $this->store->fromPath($row['path'], $row['file']);
+                $image = $this->store->fromPath($row['path'], basename($row['file']));
                 if ($project->photos()->where('image_id', $image->id)->exists()) {
                     [$row['action'], $row['reason']] = ['skip', __('admin.bulk.already')];
 
@@ -188,5 +212,11 @@ class BulkPhotos
         AuditLog::record('bulk-photos', 'ProjectImage', ['added' => $done]);
 
         return $plan;
+    }
+
+    /** File names are compared without upper and lower case, and with one kind of slash. */
+    private static function key(string $name): string
+    {
+        return mb_strtolower(ltrim(str_replace('\\', '/', $name), './'));
     }
 }

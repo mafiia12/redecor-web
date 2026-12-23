@@ -125,8 +125,9 @@
 
 1. `redecor-web` ← `redecor-web-failed`، و`redecor-web-old` ← `redecor-web`.
 2. انقل `storage` و`.env` من `redecor-web-failed` لـ`redecor-web`.
-3. phpMyAdmin ← قاعدة الموقع ← Import ← أحدث ملف `db-….sql.gz` من `storage/app/backups`. (بـTerminal: `php artisan redecor:restore <اسم الملف>`)
+3. phpMyAdmin ← قاعدة الموقع ← Import ← أحدث ملف `db-….sql.gz` من `storage/app/backups`. (بـTerminal: `php artisan redecor:restore <اسم الملف>`). لو كام صورة ماظهروش بعدها، بيرجعوا لوحدهم مع مهمة الساعة 03:30 بالليل.
 4. لو الموقع على `public_html`: انسخ عليها محتوى `redecor-web/public` تاني.
+5. استنى دقيقة قبل ما تراجع الصفحات: PHP بيفتكر ملفات النسخة اللي قبلها كام ثانية، وممكن يرد 500 فيهم. لو كمّل بعد دقيقة، غيّر إصدار PHP في MultiPHP Manager واحفظ، ورجّعه تاني.
 
 **بعد نقل الدومين الرئيسي**: رجّع محتوى `public_html.before-redecor` مكانه، ورجّع سجلات `@` و`www` القديمة لو اتغيرت.
 
@@ -142,6 +143,6 @@
 | 500 في كل الصفحات | إصدار PHP أو صلاحيات | MultiPHP Manager، و`storage` 755، وراجع `storage/logs` |
 | الرئيسية شغالة والباقي 404 | `.htaccess` ناقص | انسخه تاني من الحزمة وإظهار الملفات المخفية شغال |
 | الصفحة بتلف حوالين نفسها | الـhttps بيخلص عند Proxy خارجي | `FORCE_HTTPS=false` في `.env` |
-| رفع الصور بيفشل | حدود الرفع | MultiPHP INI Editor: ‏32M و40M |
+| رفع الصور بيفشل | حدود الرفع | MultiPHP INI Editor: ‏64M و72M |
 | "القاعدة دي فيها جداول نظام تاني" | قاعدة غلط | اعمل قاعدة جديدة فاضية. المثبّت مش بيمسح حاجة |
 | الإشعارات مش بتوصل | SMTP أو الـCron | الجاهزية بتقول أنهي واحد. الطلبات نفسها محفوظة في اللوحة |

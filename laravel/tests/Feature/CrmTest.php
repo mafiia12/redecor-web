@@ -9,6 +9,7 @@ use App\Models\Enquiry;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class CrmTest extends TestCase
@@ -69,5 +70,42 @@ class CrmTest extends TestCase
         $this->assertSame('s', $sheet->getCell('D2')->getDataType());
         $this->assertStringContainsString('عرض سعر', $sheet->getCell('M2')->getValue());
         $this->assertSame(1, substr_count($this->get('/admin/export/enquiries.csv?status=lost')->streamedContent(), "\n"));
+    }
+
+    public function test_deleting_a_request_leaves_a_line_in_the_log_without_personal_data(): void
+    {
+        $this->as($this->user());
+        $this->postJson('/contact', $this->enquiryData())->assertCreated();
+        $enquiry = Enquiry::sole();
+        Livewire::test(ViewEnquiry::class, ['record' => $enquiry->id])->callAction('delete');
+        $this->assertSame(0, Enquiry::count());
+        $line = AuditLog::where(['action' => 'delete', 'entity' => 'Enquiry'])->sole();
+        $this->assertSame(['reference' => $enquiry->reference], $line->changes);
+    }
+
+    #[DataProvider('phones')]
+    public function test_the_whatsapp_button_dials_the_number_the_way_people_write_it(string $country, string $typed, string $dialled): void
+    {
+        $this->assertSame('https://wa.me/'.$dialled, (new Enquiry(['country' => $country, 'phone' => $typed]))->whatsappUrl());
+    }
+
+    public static function phones(): array
+    {
+        return [
+            'egypt, local' => ['eg', '0100 660 2371', '201006602371'], 'egypt, no zero' => ['eg', '1006602371', '201006602371'], 'egypt, plus' => ['eg', '+20 100 660 2371', '201006602371'],
+            'egypt, 00' => ['eg', '0020-100-660-2371', '201006602371'], 'arabic digits' => ['eg', '٠١٠٠٦٦٠٢٣٧١', '201006602371'],
+            'saudi, local' => ['sa', '050 123 4567', '966501234567'], 'saudi, no zero' => ['sa', '501234567', '966501234567'], 'saudi, full' => ['sa', '966501234567', '966501234567'],
+            'qatar, local' => ['qa', '5512 3456', '97455123456'], 'qatar, full' => ['qa', '+974 5512 3456', '97455123456'],
+            'a number from elsewhere' => ['qa', '+44 7700 900123', '447700900123'],
+        ];
+    }
+
+    public function test_an_export_with_odd_dates_does_not_break(): void
+    {
+        $this->as($this->user());
+        foreach (['from=2026-02-31', 'from=tomorrow', 'from[]=2026-01-01', 'to[]=x&status[]=new', 'from=2026-01-01&to=2030-01-01'] as $query) {
+            $this->get('/admin/export/enquiries.csv?'.$query)->assertOk();
+        }
+        $this->get('/admin/preview?to[]=/about')->assertRedirect('/ar');
     }
 }

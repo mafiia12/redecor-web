@@ -2,9 +2,13 @@
 
 namespace App\Services;
 
+use Generator;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use RuntimeException;
+use Throwable;
 use ZipArchive;
 
 /**
@@ -14,6 +18,8 @@ use ZipArchive;
 class Backup
 {
     private const END = ";\n-- end\n";
+
+    private const LAST = 'SET FOREIGN_KEY_CHECKS = 1';
 
     public const KEEP_DATABASE = 14;
 
@@ -79,7 +85,7 @@ class Backup
                         $this->insert($out, $table, array_keys($row), $batch);
                     }
                 }
-                gzwrite($out, 'SET FOREIGN_KEY_CHECKS = 1'.self::END);
+                gzwrite($out, self::LAST.self::END);
             });
         } finally {
             gzclose($out);
@@ -138,54 +144,100 @@ class Backup
         }
     }
 
-    /** Puts a backup back. The current state is saved first, so a wrong choice can be undone. */
+    /**
+     * Puts a backup back. The file is read to its end before anything changes, and the current state is saved first:
+     * if a step fails, that state comes back by itself, and after a wrong choice it can be restored by hand.
+     */
     public function restore(string $path): string
     {
-        $before = $this->database('before-restore');
-        if (str_ends_with($path, '.zip')) {
-            $zip = new ZipArchive;
-            if ($zip->open($path) !== true || $zip->locateName('database.sql.gz') === false) {
-                throw new RuntimeException('This ZIP is not a backup made by this site.');
+        $tmp = null;
+        try {
+            if (str_ends_with($path, '.zip')) {
+                $tmp = self::dir().'/restore-'.bin2hex(random_bytes(6));
+                $this->unpack($path, $tmp);
             }
-            $tmp = self::dir().'/restore-'.bin2hex(random_bytes(6));
-            File::ensureDirectoryExists($tmp);
+            $file = $tmp ? $tmp.'/database.sql.gz' : $path;
+            iterator_count($this->statements($file));
+            $before = $this->database('before-restore');
+            // Photos first. They only add to what is there, so a full disk stops here with the site as it was.
+            foreach ($tmp ? ['public', 'private'] : [] as $disk) {
+                if (is_dir("{$tmp}/{$disk}") && ! File::copyDirectory("{$tmp}/{$disk}", storage_path("app/{$disk}"))) {
+                    throw new RuntimeException(__('admin.restore.files'));
+                }
+            }
             try {
-                for ($i = 0; $i < $zip->numFiles; $i++) {
-                    $name = $zip->getNameIndex($i);
-                    if (str_contains($name, '..') || ! preg_match('#^(database\.sql\.gz|public/|private/)#', $name)) {
-                        throw new RuntimeException('Unexpected file in the backup: '.$name);
-                    }
-                }
-                $zip->extractTo($tmp);
-                $zip->close();
-                $this->load($tmp.'/database.sql.gz');
-                foreach (['public', 'private'] as $disk) {
-                    if (is_dir("{$tmp}/{$disk}")) {
-                        File::copyDirectory("{$tmp}/{$disk}", storage_path("app/{$disk}"));
-                    }
-                }
+                $this->load($file);
+                Artisan::call('migrate', ['--force' => true]);
+                app(PhotoGuard::class)->reconnect();
+            } catch (Throwable $e) {
+                report($e);
+                $this->load($before);
+                throw new RuntimeException(__('admin.restore.undone'), previous: $e);
             } finally {
+                Cache::flush();
+            }
+        } finally {
+            if ($tmp) {
                 File::deleteDirectory($tmp);
             }
-        } else {
-            $this->load($path);
         }
 
         return $before;
     }
 
+    private function unpack(string $path, string $dir): void
+    {
+        $zip = new ZipArchive;
+        if ($zip->open($path) !== true) {
+            throw new RuntimeException(__('admin.restore.not_ours'));
+        }
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $name = $zip->getNameIndex($i);
+            if (str_contains($name, '..') || ! preg_match('#^(database\.sql\.gz$|public/|private/)#', $name)) {
+                throw new RuntimeException(__('admin.restore.not_ours'));
+            }
+        }
+        File::ensureDirectoryExists($dir);
+        $done = $zip->locateName('database.sql.gz') !== false && $zip->extractTo($dir);
+        $zip->close();
+        if (! $done) {
+            throw new RuntimeException(__('admin.restore.not_ours'));
+        }
+    }
+
     private function load(string $file): void
     {
-        $in = gzopen($file, 'rb');
+        try {
+            $kept = [];
+            foreach ($this->statements($file) as $sql) {
+                DB::unprepared($sql);
+                if (preg_match('/^CREATE TABLE `(\w+)`/', $sql, $hit)) {
+                    $kept[] = $hit[1];
+                }
+            }
+            // Tables this version added after the backup was made. The migrations create them again.
+            DB::statement('SET FOREIGN_KEY_CHECKS = 0');
+            foreach (array_diff(array_intersect($this->ownTables(), $this->tables()), $kept) as $table) {
+                DB::statement("DROP TABLE `{$table}`");
+            }
+        } finally {
+            DB::statement('SET FOREIGN_KEY_CHECKS = 1');
+        }
+    }
+
+    /** The statements of a backup file, one by one. A file that is cut short or is something else ends in an exception. */
+    private function statements(string $file): Generator
+    {
+        $in = @gzopen($file, 'rb');
         if (! $in) {
-            throw new RuntimeException('Cannot read '.$file);
+            throw new RuntimeException(__('admin.restore.not_ours'));
         }
         $sql = '';
+        $last = '';
         try {
-            while (! gzeof($in)) {
-                $line = gzgets($in);
+            while (($line = @gzgets($in)) !== false) {
                 if ($line === "-- end\n") {
-                    DB::unprepared(rtrim($sql, ";\n"));
+                    yield $last = rtrim($sql, ";\n");
                     $sql = '';
                 } elseif ($sql !== '' || ! str_starts_with($line, '-- ')) {
                     $sql .= $line;
@@ -193,11 +245,18 @@ class Backup
             }
         } finally {
             gzclose($in);
-            DB::statement('SET FOREIGN_KEY_CHECKS = 1');
         }
-        if (trim($sql) !== '') {
-            throw new RuntimeException('The backup file is cut short.');
+        if (trim($sql) !== '' || $last !== self::LAST) {
+            throw new RuntimeException(__('admin.restore.cut_short'));
         }
+    }
+
+    /** @return string[] the tables made by the migrations of this version, never those of another program */
+    private function ownTables(): array
+    {
+        preg_match_all("/Schema::create\('(\w+)'/", implode('', array_map(file_get_contents(...), File::glob(database_path('migrations/*.php')))), $hits);
+
+        return $hits[1];
     }
 
     /** @return string[] */

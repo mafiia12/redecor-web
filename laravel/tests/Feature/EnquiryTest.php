@@ -5,9 +5,12 @@ namespace Tests\Feature;
 use App\Mail\EnquiryDigest;
 use App\Mail\NewEnquiry;
 use App\Models\Enquiry;
+use App\Services\AttachmentInspector;
 use App\Services\EnquiryMailer;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 use ZipArchive;
@@ -181,5 +184,53 @@ class EnquiryTest extends TestCase
         Enquiry::sole()->update(['next_follow_up' => today()->subDay()]);
         $this->assertTrue(app(EnquiryMailer::class)->digest());
         Mail::assertSent(EnquiryDigest::class, fn ($m) => $m->hasTo('boss@example.test') && str_contains($m->render(), 'Mona Adel'));
+    }
+
+    public function test_a_field_sent_as_a_list_is_refused_without_an_error_page(): void
+    {
+        $lists = array_fill_keys(['name', 'phone', 'email', 'company', 'area_m2', 'message', 'service', 'country', 'project_type', 'contact_method', 'source_page', 'started_at', 'consent'], ['x' => ['y']]);
+        $this->postJson('/contact', $lists)->assertStatus(422)->assertJsonValidationErrors(['name', 'phone', 'service']);
+
+        $this->from('/contact')->post('/contact', $lists)->assertRedirect();
+        $this->get('/contact')->assertOk();
+        $this->postJson('/contact', $this->enquiryData(['files' => 'x']))->assertStatus(422);
+        $this->assertSame(0, Enquiry::count());
+    }
+
+    public function test_a_flood_of_wrong_forms_is_slowed_down(): void
+    {
+        foreach (range(1, 30) as $i) {
+            $this->send(['name' => ''])->assertStatus(422);
+        }
+        $this->send(['name' => ''])->assertStatus(429)->assertJsonValidationErrors('form');
+        $this->post('/ar/contact', $this->enquiryData(['name' => '']))->assertRedirect(url('/ar/contact').'#form')->assertSessionHasErrors('form');
+    }
+
+    public function test_links_in_mails_use_the_address_of_the_site_whatever_the_request_said(): void
+    {
+        config(['app.url' => 'https://www.redecor.test']);
+        $enquiry = Enquiry::create(['reference' => 'RD-1', 'name' => 'Mona & Co', 'phone' => '1', 'country' => 'eg', 'service' => 'fit-out', 'contact_method' => 'phone', 'lang' => 'en', 'message' => 'Tom & "Jerry"', 'fingerprint' => 'x'])->fresh('attachments');
+        URL::setRequest(Request::create('http://evil.test/contact'));
+
+        foreach ([new NewEnquiry($enquiry), new EnquiryDigest(collect([$enquiry]), collect())] as $mail) {
+            $mail->assertSeeInHtml('https://www.redecor.test/admin/enquiries/'.$enquiry->id, false)->assertDontSeeInHtml('evil.test');
+        }
+        (new NewEnquiry($enquiry))->assertSeeInText('https://www.redecor.test/admin/enquiries/'.$enquiry->id)->assertSeeInText('Mona & Co')->assertSeeInText('Tom & "Jerry"');
+    }
+
+    public function test_a_virus_scanner_that_hangs_up_is_reported_as_an_unfinished_scan(): void
+    {
+        $server = stream_socket_server('tcp://127.0.0.1:0');
+        config(['redecor.clamav_socket' => 'tcp://'.stream_socket_get_name($server, false)]);
+        $path = self::file("%PDF-1.7\n".str_repeat('x', 9 * 1024 * 1024));
+        $scanner = proc_open([PHP_BINARY, '-r', 'fclose(stream_socket_accept(fopen("php://fd/3", "r+")));'], [3 => $server], $pipes);
+        $answer = app(AttachmentInspector::class)->scan($path);
+        proc_close($scanner);
+        $this->assertSame('error', $answer[0]);
+    }
+
+    public function test_a_slow_mail_server_is_given_up_on(): void
+    {
+        $this->assertLessThanOrEqual(20, config('mail.mailers.smtp.timeout') ?? 60);
     }
 }

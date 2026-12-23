@@ -69,7 +69,7 @@ class ProjectResource extends Resource
                     TextInput::make('area_m2')->label('المساحة م²')->numeric()->minValue(1),
                     Select::make('stage')->label('الحالة')->options(Ui::options('redecor.stages', 'site.stages'))->helperText('بس لو مؤكدة.'),
                     TextInput::make('slug')->label('رابط المشروع')->prefix('/projects/')->maxLength(120)->alphaDash()->unique(ignoreRecord: true)->extraInputAttributes(['dir' => 'ltr'])->helperText('لو فاضي بيتعمل من الاسم الإنجليزي. تغييره بعد النشر بيكسر الروابط القديمة، فاعمل تحويل ليه.'),
-                    Toggle::make('featured')->label('يظهر في الصفحة الرئيسية'),
+                    Toggle::make('featured')->label('الأولوية لصورة رأس الرئيسية')->helperText('غلاف المشروع بيظهر فوق في الرئيسية، من غير اسمه، لو مفيش صورة متحددة ليها في "صور الموقع".'),
                     Toggle::make('is_test')->label('مشروع تجريبي (لا يظهر أبدًا)'),
                 ]),
                 Tab::make('القصة')->icon(Heroicon::OutlinedDocumentText)->schema([
@@ -107,7 +107,7 @@ class ProjectResource extends Resource
                 TextColumn::make('photos_count')->label('الصور')->counts('photos')->alignCenter(),
                 TextColumn::make('completeness')->label('الاكتمال')->state(fn (Project $r) => $r->completeness()['percent'].'%')->tooltip(fn (Project $r) => implode('، ', array_map(fn ($m) => __("admin.missing.{$m}"), $r->completeness()['missing'])) ?: 'كامل')->alignCenter(),
                 TextColumn::make('publish_permission')->label('الموافقة')->badge()->formatStateUsing(fn ($state) => __("admin.permission.{$state}"))->color(fn ($state) => Ui::permissionColor($state)),
-                IconColumn::make('featured')->label('رئيسية')->boolean()->alignCenter()->toggleable(),
+                IconColumn::make('featured')->label('صورة الرئيسية')->boolean()->alignCenter()->toggleable(),
                 IconColumn::make('published')->label('منشور')->boolean()->alignCenter(),
             ])
             ->filters([

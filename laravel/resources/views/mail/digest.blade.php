@@ -6,7 +6,7 @@
         @if ($rows->isNotEmpty())
             <h2 style="font-size:18px;margin:20px 0 8px">{{ $title }} ({{ $rows->count() }})</h2>
             @foreach ($rows as $e)
-                <p style="background:#fff;padding:12px 14px;margin:0 0 6px"><a href="{{ url('/admin/enquiries/'.$e->id) }}" style="color:#26282b">{{ $e->reference }}</a> {{ $e->name }}، {{ __('site.form.services.'.$e->service, [], 'ar') }}@if ($e->next_follow_up)، متابعة {{ $e->next_follow_up->format('Y-m-d') }}@endif</p>
+                <p style="background:#fff;padding:12px 14px;margin:0 0 6px"><a href="{{ panel_url('enquiries/'.$e->id) }}" style="color:#26282b">{{ $e->reference }}</a> {{ $e->name }}، {{ __('site.form.services.'.$e->service, [], 'ar') }}@if ($e->next_follow_up)، متابعة {{ $e->next_follow_up->format('Y-m-d') }}@endif</p>
             @endforeach
         @endif
     @endforeach

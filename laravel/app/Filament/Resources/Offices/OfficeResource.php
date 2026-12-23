@@ -49,7 +49,8 @@ class OfficeResource extends Resource
         return $table->reorderable('sort_order')->defaultSort('sort_order')->paginated(false)
             ->columns([
                 TextColumn::make('country')->label('الدولة')->formatStateUsing(fn ($state) => __("site.countries.{$state}"))->weight('medium'),
-                TextColumn::make('address_ar')->label('العنوان')->wrap()->placeholder('ناقص، فالمكتب مخفي'),
+                TextColumn::make('address_ar')->label('العنوان')->wrap()->state(fn (Office $r) => $r->address_ar ?: $r->address_en)->placeholder('ناقص')
+                    ->description(fn (Office $r) => $r->is_visible && ! Office::visible()->whereKey($r)->exists() ? 'العنوان الإنجليزي ناقص، فالمكتب مش ظاهر.' : null),
                 TextColumn::make('phone')->label('الهاتف')->extraAttributes(['class' => 'ltr']),
                 TextColumn::make('email')->label('البريد'),
                 IconColumn::make('is_visible')->label('ظاهر')->boolean()->alignCenter(),

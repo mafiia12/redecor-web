@@ -6,7 +6,8 @@ return [
     'enforce_approvals' => (bool) env('ENFORCE_APPROVALS', true),
 
     // Only this host is indexed by search engines. Staging subdomains answer with noindex.
-    'primary_host' => env('PRIMARY_HOST', 'www.redecorgroup.com'),
+    // A full link typed by mistake (https://www.example.com/) is read as its host name.
+    'primary_host' => strtolower(preg_replace('#^\s*(?:https?://)?([^/\s:]+).*$#is', '$1', (string) env('PRIMARY_HOST', 'www.redecorgroup.com'))),
 
     // Set to false only when https ends at another company's proxy and pages keep redirecting to themselves.
     'force_https' => (bool) env('FORCE_HTTPS', true),
@@ -49,6 +50,7 @@ return [
     'enquiry' => [
         'min_fill_ms' => 2500,
         'per_ip' => 5,
+        'tries_per_ip' => 30,
         'per_ip_minutes' => 10,
         'dedupe_minutes' => 30,
         'statuses' => ['new', 'contacted', 'quoted', 'won', 'lost', 'spam'],
@@ -77,6 +79,7 @@ return [
         'division-bd' => 'أقسامنا: تطوير الأعمال',
     ],
 
+    'document_max_kb' => 61440,
     'document_slots' => [
         'company-profile' => 'ملف الشركة (PDF)',
     ],

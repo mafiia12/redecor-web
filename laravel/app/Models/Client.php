@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\Approvable;
 use App\Models\Concerns\Audited;
+use App\Models\Concerns\ShowsPhotos;
 use App\Support\Visibility;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -12,7 +13,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Client extends Model
 {
-    use Approvable, Audited;
+    use Approvable, Audited, ShowsPhotos;
+
+    protected const PHOTOS = ['logo_image_id'];
 
     public const APPROVAL_SUBJECT = 'client';
 
@@ -29,6 +32,16 @@ class Client extends Model
         return $this->belongsTo(Image::class, 'logo_image_id');
     }
 
+    protected function photoIds(): array
+    {
+        return array_filter([$this->logo_image_id]);
+    }
+
+    public function publishBlocker(): ?string
+    {
+        return $this->logo_image_id ? null : __('admin.needs_logo');
+    }
+
     public function projects(): HasMany
     {
         return $this->hasMany(Project::class);
@@ -37,6 +50,12 @@ class Client extends Model
     public function displayName(?string $locale = null): string
     {
         return ($locale ?? app()->getLocale()) === 'ar' && $this->name_ar !== '' ? $this->name_ar : $this->name;
+    }
+
+    /** The same rule as the list of clients: published with an approval, or a preview. */
+    public function mayBeNamed(): bool
+    {
+        return Visibility::previewing() || ($this->published && (! config('redecor.enforce_approvals') || $this->permission() === 'approved'));
     }
 
     /** What the current visitor may see: approved logos, or everything real while previewing. */
@@ -55,5 +74,13 @@ class Client extends Model
         $q->whereNotNull('logo_image_id')->where('name', 'not like', '%[%')->where('published', true);
 
         return config('redecor.enforce_approvals') ? $q->where('logo_permission', 'approved') : $q;
+    }
+
+    protected static function booted(): void
+    {
+        // A deleted client must not come back as plain text on the pages of their projects.
+        static::deleting(function (Client $c) {
+            $c->projects()->where('client_name', $c->name)->update(['client_name' => '']);
+        });
     }
 }

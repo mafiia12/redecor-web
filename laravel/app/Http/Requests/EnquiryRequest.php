@@ -29,6 +29,15 @@ class EnquiryRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        // Every try counts here, right or wrong. The smaller limit in passedValidation() counts only what would be saved.
+        $this->limit('enquiry-try:', 'tries_per_ip');
+
+        // A list where a word belongs is not something a person can send. It becomes an empty field.
+        foreach (['name', 'phone', 'company', 'email', 'country', 'service', 'project_type', 'area_m2', 'message', 'contact_method', 'consent', 'source_page', 'started_at'] as $field) {
+            if (is_array($this->input($field))) {
+                $this->merge([$field => null]);
+            }
+        }
         $this->merge([
             'phone' => strtr((string) $this->input('phone'), array_combine(['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'], range(0, 9))),
             'area_m2' => str_replace([',', '٬'], '', strtr((string) $this->input('area_m2'), array_combine(['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'], range(0, 9)))) ?: null,
@@ -100,12 +109,16 @@ class EnquiryRequest extends FormRequest
         if ($this->isBot()) {
             return;
         }
-        $limit = config('redecor.enquiry');
-        $key = 'enquiry:'.$this->ip();
-        if (RateLimiter::tooManyAttempts($key, $limit['per_ip'])) {
-            throw ValidationException::withMessages(['form' => copy_text('form.errors.too_many')])->status(429);
+        $this->limit('enquiry:', 'per_ip');
+    }
+
+    private function limit(string $prefix, string $max): void
+    {
+        $key = $prefix.$this->ip();
+        if (RateLimiter::tooManyAttempts($key, config("redecor.enquiry.{$max}"))) {
+            throw ValidationException::withMessages(['form' => copy_text('form.errors.too_many')])->status(429)->redirectTo($this->getRedirectUrl());
         }
-        RateLimiter::hit($key, $limit['per_ip_minutes'] * 60);
+        RateLimiter::hit($key, config('redecor.enquiry.per_ip_minutes') * 60);
     }
 
     protected function getRedirectUrl(): string

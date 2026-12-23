@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Documents\Pages;
 
 use App\Filament\Resources\Documents\DocumentResource;
+use App\Filament\Support\Ui;
 use App\Models\SiteDocument;
 use App\Services\AttachmentInspector;
 use Filament\Actions\Action;
@@ -22,7 +23,7 @@ class ManageDocuments extends ManageRecords
             Action::make('upload')->label('رفع مستند')->visible(fn () => auth()->user()->canEdit())
                 ->schema([
                     Select::make('slot')->label('المستند')->options(config('redecor.document_slots'))->default(array_key_first(config('redecor.document_slots')))->required()->selectablePlaceholder(false),
-                    FileUpload::make('file')->label('ملف PDF')->storeFiles(false)->acceptedFileTypes(['application/pdf'])->maxSize(61440)->required()->helperText('حتى 60MB. الملف الجديد بيحل مكان القديم، وبيدخل غير منشور.'),
+                    FileUpload::make('file')->label('ملف PDF')->storeFiles(false)->acceptedFileTypes(['application/pdf'])->maxSize($max = Ui::uploadLimit(config('redecor.document_max_kb')))->required()->helperText('حتى '.Ui::megabytes($max).'. الملف الجديد بيحل مكان القديم، وبيدخل غير منشور.'),
                 ])
                 ->action(function (array $data) {
                     $file = $data['file'];

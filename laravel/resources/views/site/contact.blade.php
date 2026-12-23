@@ -3,7 +3,7 @@
     use App\Support\SiteData;
     $c = config('redecor');
     $done = session('enquiry_done');
-    $old = fn (string $k, $d = '') => old($k, $d);
+    $old = old_text(...);
     $err = fn (string $k) => $errors->first($k);
     $filesErr = $errors->first('files') ?: collect($errors->get('files.*'))->flatten()->first();
     $hint = copy_text('form.files_hint', ['files' => $c['attachments']['max_files'], 'mb' => $c['attachments']['max_file_mb'], 'total' => $c['attachments']['max_total_mb']]);

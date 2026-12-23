@@ -11,7 +11,7 @@
             <tbody>
                 @forelse ($rows as $row)
                     <tr wire:key="{{ $row['kind'].$row['id'] }}">
-                        <td><a href="{{ $row['url'] }}">{{ $row['name_ar'] ?: $row['name'] }}</a><small dir="ltr">{{ $row['name'] }}</small></td>
+                        <td>@if ($row['url'])<a href="{{ $row['url'] }}">{{ $row['name_ar'] ?: $row['name'] }}</a>@else{{ $row['name_ar'] ?: $row['name'] }}@endif<small dir="ltr">{{ $row['name'] }}</small></td>
                         <td>{{ __("admin.{$row['kind']}") }}</td>
                         <td>@if ($row['kind'] === 'project'){{ $row['renders'] }} تصميم، {{ $row['executed'] }} تنفيذ@else{{ $row['photos'] ? 'اللوجو موجود' : 'من غير لوجو' }}@endif</td>
                         <td>{{ __("admin.permission.{$row['permission']}") }}</td>

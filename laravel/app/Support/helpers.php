@@ -19,6 +19,24 @@ if (! function_exists('copy_text')) {
     }
 }
 
+if (! function_exists('old_text')) {
+    /** What the visitor typed before the form came back. Anything that is not plain text counts as empty. */
+    function old_text(string $field, ?string $default = ''): string
+    {
+        $value = old($field, $default);
+
+        return is_scalar($value) ? (string) $value : '';
+    }
+}
+
+if (! function_exists('panel_url')) {
+    /** A panel link for e-mails. It uses the address in APP_URL, never the one the visitor's request claimed. */
+    function panel_url(string $path): string
+    {
+        return rtrim((string) config('app.url'), '/').'/admin/'.ltrim($path, '/');
+    }
+}
+
 if (! function_exists('media_url')) {
     function media_url(string $path): string
     {

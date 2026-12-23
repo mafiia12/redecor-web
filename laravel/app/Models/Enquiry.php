@@ -18,8 +18,9 @@ class Enquiry extends Model
 
     protected static function booted(): void
     {
-        // Deleting a request removes the visitor's files as well as the row.
+        // Deleting a request removes the visitor's files as well as the row. The log keeps the reference only.
         static::deleting(fn (Enquiry $e) => Storage::disk('local')->delete($e->attachments()->get()->map->storagePath()->all()));
+        static::deleted(fn (Enquiry $e) => AuditLog::record('delete', $e, ['reference' => $e->reference]));
     }
 
     public function assignee(): BelongsTo
@@ -85,6 +86,20 @@ class Enquiry extends Model
         }
         $this->update(['next_follow_up' => $date ?: null]);
         $this->log('follow_up', $from, (string) $date);
+    }
+
+    /** A chat with the person who wrote. People type local numbers, WhatsApp needs the country in front. */
+    public function whatsappUrl(): string
+    {
+        $phone = strtr($this->phone, array_combine(['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'], range(0, 9)));
+        $number = preg_replace('/^00|\D/', '', $phone);
+        if (! preg_match('/^\s*(\+|00)/', $phone)) {
+            // Country code and the shape of a number without it, the leading zero included or not.
+            [$code, $local] = ['eg' => ['20', '/^0?(1\d{9})$/'], 'sa' => ['966', '/^0?(5\d{8})$/'], 'qa' => ['974', '/^(\d{8})$/']][$this->country] ?? ['', '/^$/'];
+            $number = preg_match($local, $number, $hit) ? $code.$hit[1] : $number;
+        }
+
+        return 'https://wa.me/'.$number;
     }
 
     public static function nextReference(): string

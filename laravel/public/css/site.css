@@ -16,7 +16,7 @@
     color-scheme: dark;
 }
 [data-theme="light"] {
-    --plaster: #f3f3f1; --surface: #fff; --head: #1f2123; --ink: #303336; --soft: #5c5f63; --line: #c9cac6; --field: var(--field);
+    --plaster: #f3f3f1; --surface: #fff; --head: #1f2123; --ink: #303336; --soft: #5c5f63; --line: #c9cac6;
     --brass: #9c7a45; --brass-text: #7a5c2e; --on-brass: #fff; --error: #a3261d;
     --w-body: 400; --w-head: 480;
     color-scheme: light;
@@ -39,7 +39,7 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 3px solid var(--brass); outline-offset: 3px; }
 #main:focus { outline: none; }
-::selection { background: var(--brass); color: #fff; }
+::selection { background: var(--brass); color: var(--on-brass); }
 
 .wrap { padding-inline: var(--gut); max-width: 1680px; margin-inline: auto; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

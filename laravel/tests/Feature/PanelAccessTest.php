@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Filament\Resources\Users\Pages\ManageUsers;
+use App\Filament\Support\Ui;
 use App\Models\AuditLog;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
@@ -113,5 +114,33 @@ class PanelAccessTest extends TestCase
         \DB::table('sessions')->insert($row());
         $user->update(['password' => 'Another-lamp-5582']);
         $this->assertSame(0, \DB::table('sessions')->where('user_id', $user->id)->count());
+    }
+
+    public function test_a_viewer_is_not_given_links_that_are_refused(): void
+    {
+        $project = $this->project('Nile Hall');
+        $link = "/admin/projects/{$project->id}/edit";
+        $this->as($this->user('viewer'))->get('/admin/readiness')->assertOk()->assertSee('Nile Hall')->assertDontSee($link);
+        $this->get($link)->assertForbidden();
+        $this->as($this->user('editor'))->get('/admin/readiness')->assertOk()->assertSee($link);
+    }
+
+    public function test_the_upload_boxes_promise_only_what_the_server_accepts(): void
+    {
+        $this->assertSame(204800, Ui::uploadLimit(204800, '1G', '1G'));
+        $this->assertSame(204800, Ui::uploadLimit(204800, '0', '0'), 'zero means no limit');
+        $this->assertSame(32768, Ui::uploadLimit(61440, '32M', '40M'));
+        $this->assertLessThan(8192, Ui::uploadLimit(61440, '32M', '8M'));
+        $this->assertGreaterThan(8000, Ui::uploadLimit(61440, '32M', '8M'));
+        $this->assertSame('32MB', Ui::megabytes(32768));
+
+        $ini = parse_ini_file(public_path('.user.ini'));
+        $most = max(config('redecor.image.max_upload_kb'), config('redecor.document_max_kb'));
+        $this->assertSame($most, Ui::uploadLimit($most, $ini['upload_max_filesize'], $ini['post_max_size']), 'the file we ship allows every single upload');
+    }
+
+    public function test_the_panel_loads_its_style_again_after_an_update(): void
+    {
+        $this->get('/admin/login')->assertOk()->assertSee('css/panel.css?v='.substr(md5_file(public_path('css/panel.css')), 0, 8), false);
     }
 }

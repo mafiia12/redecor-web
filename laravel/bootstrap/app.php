@@ -23,7 +23,11 @@ return Application::configure(basePath: dirname(__DIR__))
             ApplyRedirects::class,
         ]);
         // A web server in front of PHP on the same machine or network. Visitors cannot come from these addresses.
-        $middleware->trustProxies(at: ['127.0.0.1', '::1', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16']);
+        // They may say who the visitor is and whether the visit was secure, but not what this site is called.
+        $middleware->trustProxies(
+            at: ['127.0.0.1', '::1', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16'],
+            headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PORT | Request::HEADER_X_FORWARDED_PROTO,
+        );
         $middleware->alias(['locale' => SetLocale::class]);
         $middleware->validateCsrfTokens(except: ['api/hit']);
         $middleware->redirectGuestsTo('/admin/login');

@@ -15,11 +15,8 @@ class Copy
         if (! filled($value)) {
             return (string) __("site.{$key}", $replace, $locale);
         }
-        foreach ($replace as $name => $with) {
-            $value = str_replace(":{$name}", (string) $with, $value);
-        }
 
-        return $value;
+        return strtr($value, collect($replace)->mapWithKeys(fn ($with, $name) => [":{$name}" => (string) $with])->all());
     }
 
     /** Every text that can be edited, as key => [en, ar] defaults. */

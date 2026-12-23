@@ -9,6 +9,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
@@ -31,16 +32,15 @@ class RedirectResource extends Resource
 
     public static function form(Schema $schema): Schema
     {
+        $check = fn (string $field) => fn (Get $get, ?Redirect $record) => function (string $attribute, $value, \Closure $fail) use ($field, $get, $record) {
+            if ($problem = Redirect::problem($field, (string) $get('from_path'), (string) $get('to_path'), $record?->id)) {
+                $fail($problem);
+            }
+        };
+
         return $schema->components([
-            TextInput::make('from_path')->label('الرابط القديم')->placeholder('/old-page')->required()->maxLength(190)->startsWith('/')->unique(ignoreRecord: true)->notIn(['/', '/admin', '/ar'])->extraInputAttributes(['dir' => 'ltr']),
-            TextInput::make('to_path')->label('الرابط الجديد')->placeholder('/projects')->required()->maxLength(500)->extraInputAttributes(['dir' => 'ltr'])
-                ->rule(fn ($get) => function (string $attribute, $value, \Closure $fail) use ($get) {
-                    if (! preg_match('#^(/(?!/)|https://)#', (string) $value)) {
-                        $fail(__('admin.redirect_target'));
-                    } elseif (Redirect::clean((string) $value) === Redirect::clean((string) $get('from_path')) && str_starts_with($value, '/')) {
-                        $fail(__('admin.redirect_loop'));
-                    }
-                }),
+            TextInput::make('from_path')->label('الرابط القديم')->placeholder('/old-page')->required()->maxLength(190)->startsWith('/')->extraInputAttributes(['dir' => 'ltr'])->rule($check('from_path')),
+            TextInput::make('to_path')->label('الرابط الجديد')->placeholder('/projects')->required()->maxLength(500)->extraInputAttributes(['dir' => 'ltr'])->rule($check('to_path')),
             Select::make('code')->label('النوع')->options([301 => 'دائم (301)', 302 => 'مؤقت (302)'])->default(301)->required()->selectablePlaceholder(false),
             Toggle::make('is_active')->label('شغال')->default(true)->inline(false),
             TextInput::make('note')->label('ملاحظة')->maxLength(200)->dehydrateStateUsing(fn ($state) => (string) $state)->columnSpanFull(),

@@ -84,8 +84,8 @@
         <a class="menu-clients" href="{{ lroute('clients') }}" @if (request()->routeIs('*.clients')) aria-current="page" @endif><x-glyph name="clients" width="34" height="34" /><span>{{ copy_text('nav.clients') }}</span></a>
         @if ($office = SiteData::offices()->first())
             <div class="menu-contact">
-                <a href="tel:{{ preg_replace('/\s+/', '', $office->field('phone')) }}" dir="ltr" data-hit="phone">{{ $office->field('phone') }}</a>
-                <a href="mailto:{{ $office->field('email') }}" data-hit="email">{{ $office->field('email') }}</a>
+                @if ($office->field('phone'))<a href="tel:{{ preg_replace('/\s+/', '', $office->field('phone')) }}" dir="ltr" data-hit="phone">{{ $office->field('phone') }}</a>@endif
+                @if ($office->field('email'))<a href="mailto:{{ $office->field('email') }}" data-hit="email">{{ $office->field('email') }}</a>@endif
             </div>
         @endif
         <x-social-links />
