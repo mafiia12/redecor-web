@@ -58,16 +58,16 @@ class AttachmentInspector
             return ['error', mb_substr("ClamAV: {$error}", 0, 200)];
         }
         stream_set_timeout($conn, 60);
-        fwrite($conn, "zINSTREAM\0");
+        // The scanner hangs up when a file is over its own limit. What it said before that is still the answer.
+        $send = fn (string $bytes) => @fwrite($conn, $bytes) === strlen($bytes);
         $file = fopen($path, 'rb');
-        while (! feof($file)) {
-            $chunk = fread($file, 65536);
-            if ($chunk !== '' && $chunk !== false) {
-                fwrite($conn, pack('N', strlen($chunk)).$chunk);
-            }
+        $open = $send("zINSTREAM\0");
+        while ($open && ! feof($file)) {
+            $chunk = (string) fread($file, 65536);
+            $open = $chunk === '' || $send(pack('N', strlen($chunk)).$chunk);
         }
-        fwrite($conn, pack('N', 0));
-        $answer = trim((string) stream_get_contents($conn), "\0\n ");
+        $open && $send(pack('N', 0));
+        $answer = trim((string) @stream_get_contents($conn), "\0\n ");
         fclose($file);
         fclose($conn);
 

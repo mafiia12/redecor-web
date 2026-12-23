@@ -21,7 +21,7 @@
     @if ($enquiry->message)
         <p style="background:#fff;padding:14px;white-space:pre-line;font-size:15px;line-height:1.7">{{ $enquiry->message }}</p>
     @endif
-    <p><a href="{{ url('/admin/enquiries/'.$enquiry->id) }}" style="display:inline-block;background:#26282b;color:#fff;text-decoration:none;padding:12px 20px">افتح الطلب في لوحة التحكم</a></p>
+    <p><a href="{{ panel_url('enquiries/'.$enquiry->id) }}" style="display:inline-block;background:#26282b;color:#fff;text-decoration:none;padding:12px 20px">افتح الطلب في لوحة التحكم</a></p>
     <p style="color:#66686b;font-size:13px">الملفات المرفقة لا تُرسل بالبريد. افتحها من لوحة التحكم.</p>
 </div>
 </body>

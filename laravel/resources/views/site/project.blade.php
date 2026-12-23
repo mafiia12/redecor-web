@@ -13,7 +13,7 @@
         'location' => $model->place(),
         'scope' => $model->t('scope'),
         'services' => $model->services->map(fn ($s) => ['text' => $s->t('name'), 'url' => $s->url()])->all(),
-        'client' => $model->client && ($model->client->published || \App\Support\Visibility::previewing()) ? $model->client->displayName() : $model->client_name,
+        'client' => $model->clientLabel(),
         'year' => $model->year,
         'area' => $model->area_m2 ? number_format($model->area_m2).' '.copy_text('project.m2') : null,
         'stage' => $model->stage ? __("site.stages.{$model->stage}") : null,

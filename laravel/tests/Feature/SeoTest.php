@@ -88,4 +88,23 @@ class SeoTest extends TestCase
         $this->assertStringContainsString("frame-ancestors 'none'", $r->headers->get('Content-Security-Policy'));
         $this->assertStringNotContainsString("script-src 'self' 'unsafe-inline'", $r->headers->get('Content-Security-Policy'));
     }
+
+    public function test_an_old_arabic_address_can_be_redirected(): void
+    {
+        Redirect::create(['from_path' => '/خدماتنا', 'to_path' => '/ar/services', 'code' => 301, 'is_active' => true]);
+        $this->get('/%D8%AE%D8%AF%D9%85%D8%A7%D8%AA%D9%86%D8%A7')->assertRedirect(url('/ar/services'));
+
+        // The test client drops a slash at the end, so these two go to the kernel themselves.
+        $to = fn (string $path) => app(Kernel::class)->handle(Request::create('http://localhost'.$path))->headers->get('Location');
+        $this->assertSame(url('/ar/services'), $to('/%D8%AE%D8%AF%D9%85%D8%A7%D8%AA%D9%86%D8%A7/'));
+        $this->assertSame('http://localhost/%D8%B9%D9%86%D8%A7', $to('/%D8%B9%D9%86%D8%A7/'));
+    }
+
+    public function test_an_extra_slash_never_leads_to_another_site(): void
+    {
+        foreach (['//evil.test/x/', '/%2Fevil.test/', '//evil.test//'] as $path) {
+            $to = app(Kernel::class)->handle(Request::create('http://localhost'.$path))->headers->get('Location');
+            $this->assertTrue($to === null || parse_url($to, PHP_URL_HOST) === 'localhost', "{$path} leads to {$to}");
+        }
+    }
 }

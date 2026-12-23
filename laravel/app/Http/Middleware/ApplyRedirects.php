@@ -28,7 +28,7 @@ class ApplyRedirects
         }
         // One address per page: /projects/ becomes /projects.
         if ($path !== '/' && str_ends_with($request->getPathInfo(), '/')) {
-            return redirect()->away(url($path).($request->getQueryString() ? '?'.$request->getQueryString() : ''), 301);
+            return redirect()->away(url('/').'/'.trim($request->getPathInfo(), '/').($request->getQueryString() ? '?'.$request->getQueryString() : ''), 301);
         }
 
         return $next($request);

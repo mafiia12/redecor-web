@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Office;
 use App\Models\Approval;
 use App\Models\Category;
 use App\Models\Client;
@@ -222,5 +223,87 @@ class PublicSiteTest extends TestCase
             }
         }
         $this->assertSame(0, Client::where('published', true)->count());
+    }
+
+    public function test_a_client_who_did_not_agree_is_not_named_on_the_project_page(): void
+    {
+        $client = $this->client();
+        $project = $this->live($this->project('Open House', ['client_id' => $client->id, 'client_name' => $client->name]));
+
+        $this->get('/projects/open-house')->assertOk()->assertDontSee('Harbour Bank');
+        $this->get('/ar/projects/open-house')->assertOk()->assertDontSee('Harbour Bank')->assertDontSee('بنك الميناء');
+
+        $this->live($client);
+        $this->get('/projects/open-house')->assertSee('Harbour Bank');
+
+        $project->update(['client_id' => null, 'client_name' => 'A private owner']);
+        $this->get('/projects/open-house')->assertSee('A private owner')->assertDontSee('Harbour Bank');
+    }
+
+    public function test_a_published_project_without_photos_is_not_counted_or_listed(): void
+    {
+        $this->live($this->project('Open House'));
+        $empty = $this->live($this->project('Empty Shell'));
+        $empty->photos()->delete();
+
+        $this->get('/sitemap.xml')->assertDontSee('empty-shell');
+        $this->get('/projects/empty-shell')->assertNotFound();
+        $this->get('/projects')->assertSee('1 project')->assertDontSee('2 projects');
+        $this->assertNull($this->get('/projects/open-house')->viewData('next'));
+    }
+
+    public function test_a_hidden_category_or_service_is_not_linked_from_a_project(): void
+    {
+        $project = $this->project('Open House');
+        $project->services()->attach(Service::where('slug', 'fit-out')->value('id'));
+        $this->live($project);
+        Category::where('slug', 'hospitality')->update(['is_visible' => false]);
+        Service::where('slug', 'fit-out')->update(['is_visible' => false]);
+
+        $this->get('/projects/open-house')->assertOk()->assertDontSee('/projects/category/hospitality')->assertDontSee('/services/fit-out');
+    }
+
+    public function test_a_project_whose_address_is_a_number_opens(): void
+    {
+        $this->live($this->project('2020'));
+        $this->get('/projects/2020')->assertOk()->assertSee('2020');
+        $this->get('/projects/3')->assertRedirect(url('/projects'));
+    }
+
+    public function test_addresses_with_lists_instead_of_words_do_not_break_the_page(): void
+    {
+        foreach (['/contact?project[]=x', '/contact?service[]=x', '/projects?q[]=x&country[]=eg&type[a]=b'] as $url) {
+            $this->get($url)->assertOk();
+        }
+    }
+
+    public function test_replaced_words_in_an_edited_text_are_not_replaced_twice(): void
+    {
+        CopyOverride::create(['key' => 'form.errors.file_type', 'value_en' => ':name was refused, :why.', 'value_ar' => '']);
+        CopyOverride::create(['key' => 'clients.visit', 'value_en' => ':n and :name', 'value_ar' => '']);
+
+        $this->assertSame('a :why plan.pdf was refused, too big.', copy_text('form.errors.file_type', ['name' => 'a :why plan.pdf', 'why' => 'too big'], 'en'));
+        $this->assertSame('3 and Delta', copy_text('clients.visit', ['n' => 3, 'name' => 'Delta'], 'en'));
+    }
+
+    public function test_an_office_without_a_phone_or_email_leaves_no_empty_links(): void
+    {
+        Office::query()->update(['phone' => '', 'email' => '']);
+        $this->get('/')->assertOk()->assertDontSee('href="tel:"', false)->assertDontSee('href="mailto:"', false);
+    }
+
+    public function test_a_service_part_without_an_english_title_does_not_break_the_page(): void
+    {
+        $service = Service::where('slug', 'fit-out')->sole();
+        $service->update(['sections' => [['anchor' => 'included', 'title_ar' => 'جزء', 'items' => [['title_ar' => 'بند']]], ['title_ar' => 'جزء تاني']]]);
+        foreach (['/services', '/services/fit-out', '/ar/services', '/ar/services/fit-out'] as $page) {
+            $this->get($page)->assertOk();
+        }
+    }
+
+    public function test_no_colour_of_the_design_points_to_itself(): void
+    {
+        preg_match_all('/--([a-z-]+):\s*var\(--([a-z-]+)\)/', file_get_contents(public_path('css/site.css')), $m, PREG_SET_ORDER);
+        $this->assertSame([], array_filter($m, fn ($pair) => $pair[1] === $pair[2]), 'such a colour has no value, so its border or text disappears');
     }
 }

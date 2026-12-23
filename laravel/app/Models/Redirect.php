@@ -17,7 +17,8 @@ class Redirect extends Model
 
     public static function clean(string $path): string
     {
-        return '/'.trim(parse_url($path, PHP_URL_PATH) ?? '', '/');
+        // Browsers send Arabic addresses encoded. People type and read them as they are.
+        return '/'.trim(rawurldecode(parse_url($path, PHP_URL_PATH) ?: ''), '/');
     }
 
     protected static function booted(): void

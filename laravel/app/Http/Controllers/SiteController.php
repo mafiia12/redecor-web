@@ -71,11 +71,14 @@ class SiteController extends Controller
 
     public function project(Request $request, string $project)
     {
-        // The very first site used numbers here (/projects/3).
-        if (ctype_digit($project)) {
+        $shown = fn ($q) => $q->where('is_visible', true);
+        $model = Project::visible()->where('slug', $project)->with(['photos.image', 'categories' => $shown, 'services' => $shown, 'client'])->first();
+        if (! $model) {
+            // The very first site used numbers here (/projects/3).
+            abort_unless(ctype_digit($project), 404);
+
             return redirect()->to(lroute('projects'), 301);
         }
-        $model = Project::visible()->where('slug', $project)->with(['photos.image', 'categories', 'services', 'client'])->firstOrFail();
         $primary = $model->categories->first();
 
         $list = Project::visible()->ordered()->get(['id', 'slug', 'title_en', 'title_ar']);
@@ -170,7 +173,8 @@ class SiteController extends Controller
 
     public function contact(Request $request)
     {
-        $project = $request->filled('project') ? Project::visible()->where('slug', (string) $request->query('project'))->first() : null;
+        $slug = $request->query('project');
+        $project = is_string($slug) && $slug !== '' ? Project::visible()->where('slug', $slug)->first() : null;
         $seo = Seo::page(copy_text('contact.meta_title'), copy_text('contact.description'), 'contact')
             ->withCrumbs([[copy_text('nav.home'), lroute('home')], [copy_text('nav.contact'), lroute('contact')]]);
 

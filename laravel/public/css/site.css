@@ -16,7 +16,7 @@
     color-scheme: dark;
 }
 [data-theme="light"] {
-    --plaster: #f3f3f1; --surface: #fff; --head: #1f2123; --ink: #303336; --soft: #5c5f63; --line: #c9cac6; --field: var(--field);
+    --plaster: #f3f3f1; --surface: #fff; --head: #1f2123; --ink: #303336; --soft: #5c5f63; --line: #c9cac6;
     --brass: #9c7a45; --brass-text: #7a5c2e; --on-brass: #fff; --error: #a3261d;
     --w-body: 400; --w-head: 480;
     color-scheme: light;

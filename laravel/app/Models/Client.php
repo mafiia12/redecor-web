@@ -39,6 +39,12 @@ class Client extends Model
         return ($locale ?? app()->getLocale()) === 'ar' && $this->name_ar !== '' ? $this->name_ar : $this->name;
     }
 
+    /** The same rule as the list of clients: published with an approval, or a preview. */
+    public function mayBeNamed(): bool
+    {
+        return Visibility::previewing() || ($this->published && (! config('redecor.enforce_approvals') || $this->permission() === 'approved'));
+    }
+
     /** What the current visitor may see: approved logos, or everything real while previewing. */
     public function scopeVisible(Builder $q): Builder
     {
@@ -55,5 +61,11 @@ class Client extends Model
         $q->whereNotNull('logo_image_id')->where('name', 'not like', '%[%')->where('published', true);
 
         return config('redecor.enforce_approvals') ? $q->where('logo_permission', 'approved') : $q;
+    }
+
+    protected static function booted(): void
+    {
+        // A deleted client must not come back as plain text on the pages of their projects.
+        static::deleting(fn (Client $c) => $c->projects()->where('client_name', $c->name)->update(['client_name' => '']));
     }
 }

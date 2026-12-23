@@ -66,7 +66,7 @@ class Project extends Model
 
     public function scopePubliclyVisible(Builder $q): Builder
     {
-        $q->where('published', true)->where('is_test', false)->where('title_en', 'not like', '%[%');
+        $q->where('published', true)->where('is_test', false)->where('title_en', 'not like', '%[%')->has('photos');
 
         return config('redecor.enforce_approvals') ? $q->where('publish_permission', 'approved') : $q;
     }
@@ -106,6 +106,16 @@ class Project extends Model
         $country = __("site.countries.{$this->country}", [], $locale);
 
         return implode($locale === 'ar' ? '، ' : ', ', array_filter([$this->t('city', $locale), $country]));
+    }
+
+    /** The client as a visitor may read it. A client from the list is named only after they agreed to appear on the site. */
+    public function clientLabel(): string
+    {
+        if (! $this->client) {
+            return $this->client_name;
+        }
+
+        return $this->client->mayBeNamed() ? $this->client->displayName() : '';
     }
 
     /** Share of the fields a finished case study needs, for the readiness screen. */

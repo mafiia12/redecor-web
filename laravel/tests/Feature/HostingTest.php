@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Services\ContentPack;
+use App\Models\Client;
 use App\Models\Project;
 use App\Models\User;
 use App\Services\Release;
@@ -92,5 +94,41 @@ class HostingTest extends TestCase
 
         unlink($public.'/media');
         File::deleteDirectory($public);
+    }
+
+    public function test_a_proxy_cannot_change_the_name_of_the_site(): void
+    {
+        config(['app.url' => 'https://www.redecor.test']);
+        $this->withServerVariables(['REMOTE_ADDR' => '10.1.2.3'])
+            ->get('http://www.redecor.test/', ['X-Forwarded-Proto' => 'https', 'X-Forwarded-Host' => 'evil.test'])
+            ->assertOk()->assertDontSee('evil.test');
+    }
+
+    public function test_the_indexed_address_may_be_typed_as_a_link(): void
+    {
+        foreach (['https://www.redecorgroup.com/', 'WWW.redecorgroup.com', ' www.redecorgroup.com/ar '] as $typed) {
+            $_SERVER['PRIMARY_HOST'] = $typed;
+            $host = (require config_path('redecor.php'))['primary_host'];
+            unset($_SERVER['PRIMARY_HOST']);
+            $this->assertSame('www.redecorgroup.com', $host);
+        }
+    }
+
+    public function test_an_interrupted_content_pack_continues_where_it_stopped(): void
+    {
+        $dir = sys_get_temp_dir().'/rd-pack2-'.getmypid();
+        $logo = fn (string $n) => ['key' => str_repeat($n, 32), 'sha256' => str_repeat($n, 64), 'width' => 480, 'height' => 300, 'widths' => [480], 'color' => '#FFFFFF', 'original_name' => "{$n}.png"];
+        $file = function (string $n) use ($dir) {
+            File::ensureDirectoryExists($dir.'/media/'.str_repeat($n, 32));
+            File::put($dir.'/media/'.str_repeat($n, 32).'/480.webp', 'x');
+        };
+        $file('1');
+        File::put($dir.'/pack.json', json_encode(['site_images' => [], 'projects' => [], 'clients' => [['name' => 'One', 'image' => $logo('1')], ['name' => 'Two', 'image' => $logo('2')]]]));
+
+        rescue(fn () => (new ContentPack($dir))->runAll(), report: false);
+        $file('2');
+        (new ContentPack($dir))->runAll();
+        $this->assertSame(['One', 'Two'], Client::orderBy('id')->pluck('name')->all());
+        File::deleteDirectory($dir);
     }
 }
