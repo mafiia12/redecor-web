@@ -1,0 +1,67 @@
+name: Laravel
+on:
+  push:
+    paths: ["laravel/**", "deploy/cpanel/**", ".github/workflows/laravel.yml"]
+  pull_request:
+    paths: ["laravel/**", "deploy/cpanel/**", ".github/workflows/laravel.yml"]
+
+jobs:
+  test:
+    name: PHP 8.3 on ${{ matrix.db }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        db: ["mysql:8.0", "mariadb:10.6"]
+    services:
+      db:
+        image: ${{ matrix.db }}
+        env:
+          MYSQL_ROOT_PASSWORD: ci
+          MYSQL_DATABASE: redecor_test
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd "mysqladmin ping -h127.0.0.1 -pci || mariadb-admin ping -h127.0.0.1 -pci"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    defaults:
+      run: { working-directory: laravel }
+    env:
+      DB_HOST: 127.0.0.1
+      DB_USERNAME: root
+      DB_PASSWORD: ci
+    steps:
+      - uses: actions/checkout@v4
+      - name: Nothing here may need the previous website
+        working-directory: ${{ github.workspace }}
+        run: rm -rf backend frontend tools Dockerfile docker-compose*.yml
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: "8.3", extensions: "gd, intl, zip, bcmath, pdo_mysql, pdo_sqlite", coverage: none }
+      - run: composer install --prefer-dist --no-progress --no-interaction
+      - run: cp .env.example .env && php artisan key:generate
+      - run: composer audit --no-dev
+      - run: vendor/bin/pint --test
+      - run: php artisan test
+      - name: Browser test
+        if: matrix.db == 'mysql:8.0'
+        run: |
+          php -r '$p = new PDO("mysql:host=127.0.0.1", "root", "ci"); $p->exec("CREATE DATABASE redecor_browser_test CHARACTER SET utf8mb4");'
+          php artisan filament:assets
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          node tests/browser/run.js
+
+  package:
+    name: cPanel package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Nothing here may need the previous website
+        working-directory: ${{ github.workspace }}
+        run: rm -rf backend frontend tools Dockerfile docker-compose*.yml
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: "8.3", extensions: "gd, intl, zip, bcmath, pdo_mysql", coverage: none }
+      - run: deploy/cpanel/build.sh redecor-web laravel --out "$RUNNER_TEMP/release"
+      - name: The installer still parses on an old PHP, to explain what is wrong
+        run: |
+          unzip -q "$RUNNER_TEMP"/release/redecor-web-*.zip -d "$RUNNER_TEMP/package"
+          docker run --rm -v "$RUNNER_TEMP/package:/p:ro" php:7.2-cli php -l /p/redecor-web/public/install.php

@@ -1,0 +1,46 @@
+/* The panel uses the same Arabic face as the website, served from this site. */
+@font-face { font-family: "Plex Arabic"; src: url(../fonts/plex-ar-400.woff2) format("woff2"); font-weight: 400 500; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: "Plex Arabic"; src: url(../fonts/plex-ar-600.woff2) format("woff2"); font-weight: 600 700; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: "Plex Arabic"; src: url(../fonts/archivo.woff2) format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122; }
+.fi-ta-cell .ltr, .ltr { direction: ltr; unicode-bidi: isolate; }
+td .ltr { overflow-wrap: anywhere; }
+.focal { position: relative; display: inline-block; cursor: crosshair; max-width: 100%; border-radius: 8px; overflow: hidden; }
+.focal img { display: block; max-width: 100%; max-height: 420px; }
+.focal span { position: absolute; width: 28px; height: 28px; margin: -14px 0 0 -14px; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px #26282b; pointer-events: none; }
+
+/* Pages written for this panel: readiness, visits, import results. */
+.rd-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.rd-tabs button { min-height: 40px; padding: 0 16px; border: 1px solid #d4d4d8; border-radius: 8px; background: #fff; font-size: 14px; }
+.rd-tabs button span { color: #6b6b74; margin-inline-start: 4px; }
+.rd-tabs .on { border-color: #26282b; background: #26282b; color: #fff; }
+.rd-tabs .on span { color: #d4d4d8; }
+.rd-panel { background: #fff; border: 1px solid #e4e4e7; border-radius: 12px; overflow-x: auto; }
+.rd-pad { padding: 20px; }
+.rd-note { font-size: 14px; padding: 14px 16px; }
+.rd-pad .rd-note { padding: 0 0 16px; }
+.rd-note strong { font-size: 22px; font-weight: 600; }
+.rd-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.rd-table th { text-align: start; font-weight: 600; background: #fafafa; }
+.rd-table th, .rd-table td { padding: 11px 16px; border-bottom: 1px solid #ececef; vertical-align: top; }
+.rd-table tr:last-child td { border-bottom: 0; }
+.rd-table a { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #c9a96b; }
+.rd-table small { display: block; color: #6b6b74; text-align: end; }
+.rd-tag { display: inline-block; padding: 2px 10px; border-radius: 6px; background: #ececef; white-space: nowrap; }
+.rd-tag.good { background: #dff3e4; color: #14532d; }
+.rd-tag.bad { background: #fde3e1; color: #7f1d1d; }
+.rd-h2 { font-size: 18px; font-weight: 600; }
+.rd-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.rd-checks li { display: flex; gap: 10px; padding: 14px; background: #fff; border: 1px solid #e4e4e7; border-radius: 12px; font-size: 14px; }
+.rd-checks svg { flex: none; width: 22px; height: 22px; color: #b45309; }
+.rd-checks .ok svg { color: #15803d; }
+.rd-checks small { display: block; color: #6b6b74; }
+.rd-bars { display: flex; align-items: flex-end; gap: 2px; height: 180px; border-bottom: 1px solid #d4d4d8; }
+.rd-bars span { flex: 1; min-height: 1px; background: #8a6a38; border-radius: 3px 3px 0 0; }
+.rd-axis { display: flex; justify-content: space-between; padding-top: 6px; font-size: 12px; color: #6b6b74; }
+.rd-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: start; }
+.dark .rd-panel, .dark .rd-checks li, .dark .rd-tabs button { background: #18181b; border-color: #34343a; }
+.dark .rd-table th { background: #212126; }
+.dark .rd-table th, .dark .rd-table td { border-color: #2c2c32; }
+.dark .rd-tabs .on { background: #f4f4f5; color: #18181b; }
+.dark .rd-table small, .dark .rd-checks small, .dark .rd-axis, .dark .rd-tabs button span { color: #a8a8b3; }
+.dark .rd-tag { background: #34343a; } .dark .rd-tag.good { background: #14532d; color: #dcfce7; } .dark .rd-tag.bad { background: #7f1d1d; color: #fee2e2; }
