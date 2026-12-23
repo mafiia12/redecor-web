@@ -28,7 +28,10 @@ trait Approvable
                 app(PhotoGuard::class)->release($model->photoIds());
             }
         });
-        static::deleting(fn ($model) => $model->leaving = ['photos' => $model->photoIds(), 'public' => $model->isPublic()]);
+        // No arrow function here: a value returned from this event would keep the model's own listeners from running.
+        static::deleting(function ($model) {
+            $model->leaving = ['photos' => $model->photoIds(), 'public' => $model->isPublic()];
+        });
         static::deleted(function ($model) {
             if (! $model->leaving['public']) {
                 app(PhotoGuard::class)->dropFromPlaces($model->leaving['photos']);

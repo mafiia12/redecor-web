@@ -169,4 +169,13 @@ class WithdrawnPhotosTest extends TestCase
         $this->assertSame($lost->key, $lost->fresh()->key);
         Storage::disk('local')->assertExists('photo-moves.log');
     }
+
+    public function test_a_deleted_client_does_not_stay_as_text_on_a_project(): void
+    {
+        $client = $this->client();
+        $project = $this->live($this->project('Open House', ['client_id' => $client->id, 'client_name' => $client->name]));
+        $client->delete();
+        $this->assertSame(['', null], [$project->fresh()->client_name, $project->fresh()->client_id]);
+        $this->get('/projects/open-house')->assertOk()->assertDontSee('Harbour Bank');
+    }
 }

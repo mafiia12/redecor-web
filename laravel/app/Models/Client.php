@@ -79,6 +79,8 @@ class Client extends Model
     protected static function booted(): void
     {
         // A deleted client must not come back as plain text on the pages of their projects.
-        static::deleting(fn (Client $c) => $c->projects()->where('client_name', $c->name)->update(['client_name' => '']));
+        static::deleting(function (Client $c) {
+            $c->projects()->where('client_name', $c->name)->update(['client_name' => '']);
+        });
     }
 }

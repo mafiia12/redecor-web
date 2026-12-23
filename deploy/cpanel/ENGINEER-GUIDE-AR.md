@@ -127,6 +127,7 @@
 2. انقل `storage` و`.env` من `redecor-web-failed` لـ`redecor-web`.
 3. phpMyAdmin ← قاعدة الموقع ← Import ← أحدث ملف `db-….sql.gz` من `storage/app/backups`. (بـTerminal: `php artisan redecor:restore <اسم الملف>`). لو كام صورة ماظهروش بعدها، بيرجعوا لوحدهم مع مهمة الساعة 03:30 بالليل.
 4. لو الموقع على `public_html`: انسخ عليها محتوى `redecor-web/public` تاني.
+5. استنى دقيقة قبل ما تراجع الصفحات: PHP بيفتكر ملفات النسخة اللي قبلها كام ثانية، وممكن يرد 500 فيهم. لو كمّل بعد دقيقة، غيّر إصدار PHP في MultiPHP Manager واحفظ، ورجّعه تاني.
 
 **بعد نقل الدومين الرئيسي**: رجّع محتوى `public_html.before-redecor` مكانه، ورجّع سجلات `@` و`www` القديمة لو اتغيرت.
 
