@@ -67,7 +67,7 @@ class PhotosRelationManager extends RelationManager
             ->headerActions([
                 Action::make('add')->label('إضافة صور')->icon(Heroicon::OutlinedPhoto)->visible(fn () => auth()->user()->canEdit())
                     ->schema([
-                        FileUpload::make('files')->label('الصور')->multiple()->required()->storeFiles(false)->maxFiles(30)->image()->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])->maxSize(config('redecor.image.max_upload_kb'))->reorderable()->panelLayout('grid'),
+                        FileUpload::make('files')->label('الصور')->multiple()->required()->storeFiles(false)->maxFiles(30)->image()->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])->maxSize(Ui::uploadLimit(config('redecor.image.max_upload_kb')))->reorderable()->panelLayout('grid'),
                         self::kinds(),
                         Ui::pair('alt', 'وصف الصور', 300),
                         Toggle::make('override')->label('اقبل الصور الأقل من مقاس الجودة')->helperText('المطلوب: عرض 1600 بكسل للصور و2400 للغلاف. القبول بيتسجل باسمك.'),

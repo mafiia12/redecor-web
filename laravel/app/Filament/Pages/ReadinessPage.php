@@ -29,12 +29,13 @@ class ReadinessPage extends Page
     protected function getViewData(): array
     {
         $rows = collect(Readiness::rows());
+        $canEdit = auth()->user()->canEdit();
 
         return [
             'system' => Readiness::system(),
             'counts' => ['all' => $rows->count(), 'todo' => $rows->where('ready', false)->count(), 'gate' => $rows->where('permission', '!=', 'approved')->count()],
             'rows' => $rows->when($this->show === 'todo', fn ($c) => $c->where('ready', false))->when($this->show === 'gate', fn ($c) => $c->where('permission', '!=', 'approved'))
-                ->map(fn ($r) => $r + ['url' => ($r['kind'] === 'project' ? ProjectResource::class : ClientResource::class)::getUrl('edit', ['record' => $r['id']])]),
+                ->map(fn ($r) => $r + ['url' => ! $canEdit ? null : ($r['kind'] === 'project' ? ProjectResource::class : ClientResource::class)::getUrl('edit', ['record' => $r['id']])]),
         ];
     }
 

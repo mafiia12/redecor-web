@@ -41,7 +41,7 @@ class ViewEnquiry extends ViewRecord
             Action::make('note')->label('ملاحظة')->icon(Heroicon::OutlinedPencilSquare)->color('gray')->authorize('update')
                 ->schema([Textarea::make('note')->label('ملاحظة')->required()->rows(4)->maxLength(4000)])
                 ->action(fn (Enquiry $record, array $data) => $record->log('note', note: $data['note'])),
-            Action::make('whatsapp')->label('WhatsApp')->icon(Heroicon::OutlinedChatBubbleLeftRight)->color('gray')->url(fn (Enquiry $record) => 'https://wa.me/'.preg_replace('/^0(?=1\d{9}$)/', '20', preg_replace('/^(\+|00)|\D/', '', $record->phone)))->openUrlInNewTab(),
+            Action::make('whatsapp')->label('WhatsApp')->icon(Heroicon::OutlinedChatBubbleLeftRight)->color('gray')->url(fn (Enquiry $record) => $record->whatsappUrl())->openUrlInNewTab(),
             Action::make('resend')->label('إعادة إرسال الإشعار')->icon(Heroicon::OutlinedEnvelope)->color('gray')->authorize('update')->visible(fn (Enquiry $record) => $record->notify_status !== 'sent')
                 ->action(fn (Enquiry $record) => app(EnquiryMailer::class)->send($record)
                     ? Notification::make()->success()->title('اتبعت.')->send()

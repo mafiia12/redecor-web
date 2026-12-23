@@ -47,7 +47,7 @@ class AdminPanelProvider extends PanelProvider
             ->favicon(asset('favicon.svg'))
             ->defaultAvatarProvider(InitialsAvatar::class)
             ->colors(['primary' => self::BRASS, 'gray' => Color::Zinc])
-            ->font('Plex Arabic', url: asset('css/panel.css'), provider: LocalFontProvider::class)
+            ->font('Plex Arabic', url: asset('css/panel.css').'?v='.substr(md5_file(public_path('css/panel.css')) ?: '0', 0, 8), provider: LocalFontProvider::class)
             ->maxContentWidth(Width::Full)
             ->sidebarCollapsibleOnDesktop()
             ->globalSearch(false)

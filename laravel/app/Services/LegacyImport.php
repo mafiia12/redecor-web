@@ -137,7 +137,7 @@ class LegacyImport
                 'role' => in_array($r['role'], ['admin', 'editor', 'viewer'], true) ? $r['role'] : 'viewer', 'is_active' => true,
             ]);
             $this->count('users');
-            $this->notes[] = "User {$email}: needs a new password (Users screen, or \"forgot password\").";
+            $this->notes[] = "User {$email}: needs a new password (Users screen).";
         }
     }
 

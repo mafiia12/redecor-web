@@ -165,11 +165,10 @@ class Backup
                     throw new RuntimeException(__('admin.restore.files'));
                 }
             }
-            $photos = app(PhotoGuard::class)->addresses();
             try {
                 $this->load($file);
                 Artisan::call('migrate', ['--force' => true]);
-                app(PhotoGuard::class)->reconnect($photos);
+                app(PhotoGuard::class)->reconnect();
             } catch (Throwable $e) {
                 report($e);
                 $this->load($before);

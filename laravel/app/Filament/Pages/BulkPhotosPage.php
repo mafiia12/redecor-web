@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Pages\Concerns\ChecksThenApplies;
+use App\Filament\Support\Ui;
 use App\Services\BulkPhotos;
 use Filament\Actions\Action;
 use Filament\Forms\Components\FileUpload;
@@ -33,9 +34,9 @@ class BulkPhotosPage extends Page
         $reset = fn () => $this->plan = null;
 
         return $schema->statePath('data')->components([
-            FileUpload::make('files')->label('الصور أو ملفات ZIP')->multiple()->required()->storeFiles(false)->maxFiles(200)->maxSize(config('livewire.temporary_file_upload.max_kb', 204800))->live()->afterStateUpdated($reset)
+            FileUpload::make('files')->label('الصور أو ملفات ZIP')->multiple()->required()->storeFiles(false)->maxFiles(200)->maxSize($max = Ui::uploadLimit(204800))->live()->afterStateUpdated($reset)
                 ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'application/zip', 'application/x-zip-compressed'])
-                ->helperText(new HtmlString('اسم الصورة بيحدد مكانها: <code dir="ltr">project-slug__01__render.jpg</code> أو <code dir="ltr">project-slug__02__executed__cover.jpg</code>. لو الأسماء مختلفة، استخدم ملف الـCSV. ولو نفس الاسم متكرر جوه الـZIP، اكتب معاه اسم الفولدر: <code dir="ltr">villa/1.jpg</code>.')),
+                ->helperText(new HtmlString('أكبر ملف '.Ui::megabytes($max).'، والأكبر من كدا قسّمه على كذا ZIP. اسم الصورة بيحدد مكانها: <code dir="ltr">project-slug__01__render.jpg</code> أو <code dir="ltr">project-slug__02__executed__cover.jpg</code>. لو الأسماء مختلفة، استخدم ملف الـCSV. ولو نفس الاسم متكرر جوه الـZIP، اكتب معاه اسم الفولدر: <code dir="ltr">villa/1.jpg</code>.')),
             FileUpload::make('map')->label('ملف CSV بأماكن الصور (اختياري)')->storeFiles(false)->maxSize(2048)->acceptedFileTypes(['text/csv', 'text/plain', 'application/vnd.ms-excel'])->live()->afterStateUpdated($reset),
             Toggle::make('override')->label('اقبل الصور الأقل من مقاس الجودة')->helperText('القبول بيتسجل باسمك على كل صورة.')->live()->afterStateUpdated($reset),
         ]);

@@ -79,6 +79,7 @@ return [
         'division-bd' => 'أقسامنا: تطوير الأعمال',
     ],
 
+    'document_max_kb' => 61440,
     'document_slots' => [
         'company-profile' => 'ملف الشركة (PDF)',
     ],

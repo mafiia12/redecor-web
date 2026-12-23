@@ -14,6 +14,7 @@ use App\Models\SiteImage;
 use App\Services\ImageStore;
 use App\Services\PhotoGuard;
 use Filament\Actions\Testing\TestAction;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -149,5 +150,23 @@ class WithdrawnPhotosTest extends TestCase
         $this->assertSame('New words', $log[0]->changes['alt_en']);
         $this->assertSame([$project->id, $project->id], [$log[1]->changes['project_id'], $log[2]->changes['project_id']]);
         $this->assertSame(1, $log[2]->changes['added']);
+    }
+
+    public function test_a_database_put_back_by_hand_finds_photos_that_moved_twice_since(): void
+    {
+        $project = $this->live($this->project('Nile Hall'));
+        $image = $project->photos[0]->image;
+        $saved = $image->key;
+        $project->update(['published' => false]);
+        $this->live($project->fresh())->update(['published' => false]);
+        $now = $image->fresh()->key;
+        $lost = $this->image(210);
+        Storage::disk('public')->deleteDirectory($lost->key);
+
+        DB::table('images')->where('id', $image->id)->update(['key' => $saved]);
+        app(PhotoGuard::class)->nightly();
+        $this->assertSame($now, $image->fresh()->key);
+        $this->assertSame($lost->key, $lost->fresh()->key);
+        Storage::disk('local')->assertExists('photo-moves.log');
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\PhotoGuard;
 use App\Services\Release;
 use Illuminate\Console\Command;
 
@@ -22,6 +23,7 @@ class WarmUp extends Command
             }
         }
         Release::linkMedia();
+        app(PhotoGuard::class)->reconnect();
         $this->info('Ready.');
 
         return self::SUCCESS;

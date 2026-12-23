@@ -62,6 +62,7 @@ class PhotoGuard
     /** Notes which photos nothing uses, and deletes those that have been unused for long enough. */
     public function nightly(): int
     {
+        $this->reconnect();
         $used = function (Builder $q) {
             foreach ([...self::PLACES, [ProjectImage::class, 'image_id'], [Client::class, 'logo_image_id']] as [$model, $column]) {
                 $q->orWhereIn('id', $model::whereNotNull($column)->select($column));
@@ -78,20 +79,21 @@ class PhotoGuard
         return $old->count();
     }
 
-    /** @return Collection<int, object> where the files of every photo are now, to hand to reconnect() after a restore */
-    public function addresses(): Collection
+    /** A database that was put back may name an address that a photo has left since. Follows it to where the files are. */
+    public function reconnect(): void
     {
-        return DB::table('images')->get(['id', 'sha256', 'key'])->keyBy('id');
-    }
-
-    /** A restored database may name an address that a photo has left since. Points it to where the files are. */
-    public function reconnect(Collection $addresses): void
-    {
+        $moves = [];
+        foreach (explode("\n", (string) Storage::disk('local')->get(Image::MOVES)) as $line) {
+            [$from, $to] = explode(' ', trim($line)) + ['', ''];
+            $moves[$from] = $to;
+        }
         $disk = Storage::disk('public');
-        foreach (Image::all() as $image) {
-            $now = $addresses->get($image->id);
-            if ($now && $now->key !== $image->key && $now->sha256 === $image->sha256 && ! $disk->directoryExists($image->key) && $disk->directoryExists($now->key)) {
-                $image->update(['key' => $now->key]);
+        foreach (Image::lazyById() as $image) {
+            for ($key = $image->key, $hop = 0; isset($moves[$key]) && ! $disk->directoryExists($key) && $hop < 100; $hop++) {
+                $key = $moves[$key];
+            }
+            if ($key !== $image->key && $disk->directoryExists($key)) {
+                $image->update(['key' => $key]);
             }
         }
     }

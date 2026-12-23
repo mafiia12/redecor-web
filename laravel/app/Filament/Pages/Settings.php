@@ -94,7 +94,7 @@ class Settings extends Page
                 Select::make('home_pair.render')->label('صورة التصميم')->options($photos('render'))->allowHtml()->native(false),
                 Select::make('home_pair.executed')->label('صورة التنفيذ')->options($photos('executed'))->allowHtml()->native(false),
             ]),
-            Section::make('أسئلة متكررة')->description('بتظهر في صفحة التواصل وفي نتائج جوجل. السؤال لازم يكون له إجابة بنفس اللغة عشان يظهر.')->collapsed()->schema([
+            Section::make('أسئلة متكررة')->description('بتظهر في صفحة "عن الشركة"، وجوجل بيقراها. السؤال لازم يكون له إجابة بنفس اللغة عشان يظهر.')->collapsed()->schema([
                 Repeater::make('faq')->defaultItems(0)->hiddenLabel()->addActionLabel('إضافة سؤال')->maxItems(12)->reorderable()->collapsible()->columns(2)->itemLabel(fn (array $state) => $state['q_ar'] ?? $state['q_en'] ?? null)->schema([
                     TextInput::make('q_ar')->label('السؤال')->maxLength(200),
                     TextInput::make('q_en')->label('Question')->maxLength(200)->extraInputAttributes(['dir' => 'ltr']),

@@ -39,7 +39,7 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 3px solid var(--brass); outline-offset: 3px; }
 #main:focus { outline: none; }
-::selection { background: var(--brass); color: #fff; }
+::selection { background: var(--brass); color: var(--on-brass); }
 
 .wrap { padding-inline: var(--gut); max-width: 1680px; margin-inline: auto; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

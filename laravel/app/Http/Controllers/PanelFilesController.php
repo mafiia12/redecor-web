@@ -13,6 +13,7 @@ use App\Services\Readiness;
 use App\Services\Sheet;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 
 /** Private files and exports. Each download is checked here again and written to the audit log. */
 class PanelFilesController extends Controller
@@ -20,9 +21,9 @@ class PanelFilesController extends Controller
     public function preview(Request $request)
     {
         $request->session()->put('staff_preview', true);
-        $to = (string) $request->query('to', '/ar');
+        $to = $request->query('to');
 
-        return redirect()->to(preg_match('#^/(?!/)[A-Za-z0-9/_\-]*$#', $to) ? $to : '/ar');
+        return redirect()->to(is_string($to) && preg_match('#^/(?!/)[A-Za-z0-9/_\-]*$#', $to) ? $to : '/ar');
     }
 
     public function attachment(EnquiryAttachment $attachment)
@@ -60,12 +61,14 @@ class PanelFilesController extends Controller
     public function enquiries(Request $request, string $format)
     {
         abort_unless(auth()->user()->isAdmin(), 403);
-        AuditLog::record('export', 'Enquiry', ['format' => $format] + $request->only(['status', 'from', 'to']));
-        $status = $request->query('status');
+        $day = fn (string $name) => Validator::make($request->only($name), [$name => 'required|string|date_format:Y-m-d'])->passes() ? $request->query($name) : null;
+        $filters = array_filter(['status' => $request->query('status'), 'from' => $day('from'), 'to' => $day('to')], is_string(...));
+        AuditLog::record('export', 'Enquiry', ['format' => $format] + $filters);
+        $status = $filters['status'] ?? null;
         $rows = Enquiry::query()->with('assignee')->withCount('attachments')->orderByDesc('id')
             ->when(in_array($status, config('redecor.enquiry.statuses'), true), fn ($q) => $q->where('status', $status))
-            ->when(strtotime((string) $request->query('from')), fn ($q) => $q->whereDate('created_at', '>=', $request->query('from')))
-            ->when(strtotime((string) $request->query('to')), fn ($q) => $q->whereDate('created_at', '<=', $request->query('to')))
+            ->when($filters['from'] ?? null, fn ($q, $from) => $q->whereDate('created_at', '>=', $from))
+            ->when($filters['to'] ?? null, fn ($q, $to) => $q->whereDate('created_at', '<=', $to))
             ->lazy(200)->map(fn (Enquiry $e) => [
                 'reference' => $e->reference, 'created' => $e->created_at->format('Y-m-d H:i'), 'status' => __("admin.status.{$e->status}"), 'name' => $e->name, 'company' => $e->company,
                 'phone' => $e->phone, 'email' => $e->email, 'method' => __("site.form.methods.{$e->contact_method}"), 'country' => __("site.countries.{$e->country}"),

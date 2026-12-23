@@ -8,6 +8,9 @@ use Throwable;
 
 class Image extends Model
 {
+    /** Where photos went, one move a line. Kept outside the database, so that an older database finds its photos. */
+    public const MOVES = 'photo-moves.log';
+
     protected $guarded = [];
 
     protected $casts = ['widths' => 'array', 'unused_since' => 'datetime'];
@@ -58,6 +61,7 @@ class Image extends Model
             $disk->move($new, $old);
             throw $e;
         }
+        Storage::disk('local')->append(self::MOVES, "{$old} {$new}");
     }
 
     protected static function booted(): void
