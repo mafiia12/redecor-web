@@ -64,7 +64,8 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 :lang(ar) .lead { line-height: 1.85; }
 
 /* Buttons and links */
-.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 10px 28px; border: 1px solid transparent; font-weight: 550; text-decoration: none; text-align: center; transition: background-color .25s, color .25s, border-color .25s; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 10px 28px; border: 1px solid transparent; border-start-end-radius: 18px; font-weight: 550; text-decoration: none; text-align: center; transition: background-color .25s, color .25s, border-color .25s, transform .25s var(--ease); }
+@media (hover: hover) { .btn:hover { transform: translateY(-2px); } }
 .btn-ink, .btn-brass { background: #c9a066; color: #1f1a14; }
 .btn-ink:hover, .btn-brass:hover { background: #f7f3ec; color: #1f1a14; }
 [data-theme="light"] .btn-ink { background: #26282b; color: #fff; }

@@ -67,7 +67,12 @@
         if (over) { bar.classList.add('is-top'); }
         grow(); onScroll();
         addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
-        addEventListener('resize', function () { grow(); onScroll(); });
+        var resizing = false;
+        addEventListener('resize', function () {
+            if (resizing) { return; }
+            resizing = true;
+            requestAnimationFrame(function () { resizing = false; grow(); onScroll(); });
+        });
         bar.addEventListener('focusin', function () { bar.classList.remove('is-away'); });
     }
 

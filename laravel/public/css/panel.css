@@ -44,3 +44,12 @@ td .ltr { overflow-wrap: anywhere; }
 .dark .rd-tabs .on { background: #f4f4f5; color: #18181b; }
 .dark .rd-table small, .dark .rd-checks small, .dark .rd-axis, .dark .rd-tabs button span { color: #a8a8b3; }
 .dark .rd-tag { background: #34343a; } .dark .rd-tag.good { background: #14532d; color: #dcfce7; } .dark .rd-tag.bad { background: #7f1d1d; color: #fee2e2; }
+
+/* The company's own colours in the panel: walnut sidebar, brass accents, the arch corner. */
+.fi-sidebar { background: #2b211a; }
+.fi-sidebar .fi-sidebar-item-label, .fi-sidebar .fi-sidebar-group-label { color: #d9cfc3; }
+.fi-sidebar .fi-sidebar-item-icon { color: #c9a066; }
+.fi-sidebar .fi-active .fi-sidebar-item-label { color: #f7f3ec; }
+.fi-sidebar .fi-active > .fi-sidebar-item-button { background: rgb(201 160 102 / .18); border-start-end-radius: 14px; }
+.fi-topbar { border-bottom: 2px solid #c9a066; }
+.dark .fi-sidebar { background: #1b1613; }
