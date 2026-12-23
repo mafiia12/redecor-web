@@ -37,6 +37,14 @@ if (! function_exists('panel_url')) {
     }
 }
 
+if (! function_exists('bare_host')) {
+    /** A host without "www." and in small letters. With and without it is the same site. */
+    function bare_host(?string $host): string
+    {
+        return preg_replace('/^www\./', '', strtolower((string) $host));
+    }
+}
+
 if (! function_exists('media_url')) {
     function media_url(string $path): string
     {

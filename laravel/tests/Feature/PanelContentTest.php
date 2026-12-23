@@ -238,10 +238,15 @@ class PanelContentTest extends TestCase
         foreach (['/three' => '/one', '/three/' => '/one#top', '/same' => '/same/?x=1', '/round' => url('/round')] as $from => $to) {
             $try(['from_path' => $from, 'to_path' => $to])->assertHasActionErrors(['to_path']);
         }
+        // The address with and without "www" is one site, and an old number leads to the list of projects.
+        config(['app.url' => 'https://www.redecor.test']);
+        foreach (['/four' => 'https://redecor.test/four', '/five' => 'https://WWW.Redecor.test/five', '/projects' => '/projects/3', '/ar/projects' => '/ar/projects/12'] as $from => $to) {
+            $try(['from_path' => $from, 'to_path' => $to])->assertHasActionErrors(['to_path']);
+        }
         foreach (['/', '//', '/ar/', '/admin', '/admin/projects', '/media/x', '/livewire/update', '/up', '/one/', '/one?x=1', 'https://example.test/one'] as $from) {
             $try(['from_path' => $from, 'to_path' => '/about'])->assertHasActionErrors(['from_path']);
         }
-        $this->assertSame(2, Redirect::whereIn('from_path', ['/one', '/two', '/three', '/same', '/round', '/', '/ar', '/up'])->count());
+        $this->assertSame(2, Redirect::whereIn('from_path', ['/one', '/two', '/three', '/same', '/round', '/four', '/five', '/projects', '/', '/ar', '/up'])->count());
 
         $two = Redirect::where('from_path', '/two')->sole();
         Livewire::test(ManageRedirects::class)->callAction(TestAction::make('edit')->table($two), ['to_path' => '/one'])->assertHasActionErrors(['to_path']);

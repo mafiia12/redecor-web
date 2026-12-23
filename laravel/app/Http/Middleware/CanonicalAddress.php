@@ -12,8 +12,7 @@ class CanonicalAddress
     {
         $url = parse_url((string) config('app.url'));
         if (! app()->environment('local') && $request->isMethodSafe() && isset($url['host']) && ! $request->is('.well-known/*')) {
-            $bare = fn (string $host) => preg_replace('/^www\./', '', strtolower($host));
-            $sameSite = $bare($request->getHost()) === $bare($url['host']);
+            $sameSite = bare_host($request->getHost()) === bare_host($url['host']);
             $toHttps = ($url['scheme'] ?? '') === 'https' && ! $request->isSecure() && config('redecor.force_https');
             if ($sameSite && ($toHttps || $request->getHost() !== strtolower($url['host']))) {
                 return redirect()->away(rtrim((string) config('app.url'), '/').$request->getRequestUri(), 301);
