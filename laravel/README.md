@@ -50,6 +50,13 @@ node tests/browser/run.js       # opens a running copy in Chromium: see the note
 | `routes/console.php` | Everything the one cron line runs |
 | `../deploy/cpanel` | The installer, the build script and the guide for the hosting engineer |
 
+## Excel files
+
+Everything that reads or writes Excel here uses PhpSpreadsheet. Filament also asks for `openspout/openspout`, only for its own
+export button, which this panel doesn't use. `replace` in `composer.json` keeps that package out, because the version Filament
+allows has a known flaw and no fix (GHSA-84qc-g7hh-cwgg). To use Filament's Excel export one day, first check that it accepts a
+fixed version, then remove the `replace` entry.
+
 ## Build the cPanel package
 
 ```bash
