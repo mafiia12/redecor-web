@@ -35,6 +35,7 @@
 <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="32x32">
 <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
 <link rel="preload" href="{{ asset($locale === 'ar' ? 'fonts/alexandria-ar.woff2' : 'fonts/archivo.woff2') }}" as="font" type="font/woff2" crossorigin>
+@if ($locale === 'ar')<link rel="preload" href="{{ asset('fonts/plex-ar-400.woff2') }}" as="font" type="font/woff2" crossorigin>@endif
 @stack('head')
 <link rel="stylesheet" href="{{ $v('css/site.css') }}">
 <script nonce="{{ request()->attributes->get('csp_nonce') }}">document.documentElement.className='js';try{if(localStorage.getItem('look')==='light')document.documentElement.dataset.theme='light'}catch(e){}</script>
