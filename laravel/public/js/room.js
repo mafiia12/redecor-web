@@ -3,13 +3,36 @@
    Without JavaScript the section shows the finished drawing as a still picture (img/how-we-work.webp). */
 (function () {
     'use strict';
-    var stage = document.querySelector('[data-room]');
+    var stage = document.querySelector('[data-room], [data-photos]');
     var canvas = stage && stage.querySelector('canvas');
     // Drawn by the processor on purpose. Hundreds of small shapes per picture make a laptop's graphics chip stall the whole page.
     var SOFT = { willReadFrequently: true };
     var page = canvas && canvas.getContext && canvas.getContext('2d', SOFT), ctx = page;
     var steps = Array.prototype.slice.call(document.querySelectorAll('[data-room-step]'));
-    if (!ctx || steps.length !== 3) { return; }
+    if (!stage || steps.length !== 3) { return; }
+    var progressN = stage.querySelector('.how-progress-n b');
+    function progress(v) {
+        stage.style.setProperty('--how-p', Math.max(0, Math.min(1, v / 2)).toFixed(3));
+        if (progressN) { progressN.textContent = Math.round(v) + 1; }
+    }
+    if (!ctx) {
+        // Real photos instead of the drawing: the same step tracking, without a canvas.
+        var photoWhere = function () {
+            var small = innerWidth < 900, eye = small ? stage.getBoundingClientRect().bottom + 24 : innerHeight * .52;
+            var c = steps.map(function (st) { var r = st.getBoundingClientRect(); return small ? r.top : r.top + r.height / 2; });
+            return eye <= c[0] ? 0 : eye >= c[2] ? 2 : eye < c[1] ? (eye - c[0]) / (c[1] - c[0]) : 1 + (eye - c[1]) / (c[2] - c[1]);
+        };
+        var photoMark = function () {
+            var v = photoWhere(), i = Math.round(v);
+            stage.dataset.step = i + 1;
+            steps.forEach(function (st, n) { st.classList.toggle('is-now', n === i); });
+            progress(v);
+        };
+        photoMark();
+        addEventListener('scroll', photoMark, { passive: true });
+        addEventListener('resize', photoMark);
+        return;
+    }
 
     var W = 10, D = 7, H = 2.9, T = .2;
     var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -325,7 +348,7 @@
     }
 
     function measure() {
-        var w = canvas.clientWidth, h = canvas.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2);
+        var w = canvas.clientWidth, h = canvas.clientHeight, dpr = Math.min(devicePixelRatio || 1, innerWidth > 1100 ? 1.5 : 2);
         if (!w || !h) { return null; }
         if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
         return [w, h, dpr];
@@ -354,7 +377,7 @@
     }
     function mark(i) {
         if (i === now) { return; }
-        now = i; stage.dataset.step = i + 1;
+        now = i; stage.dataset.step = i + 1; progress(i);
         steps.forEach(function (s, n) { s.classList.toggle('is-now', n === i); });
     }
     function tick(time) {
@@ -364,8 +387,10 @@
         draw(shown);
         if (busy) { requestAnimationFrame(tick); }
     }
+    var onStage = true;
     function move() {
-        aim = where(); mark(Math.round(aim));
+        if (!onStage) { return; }
+        aim = where(); mark(Math.round(aim)); progress(aim);
         if (still) { if (shown !== now) { shown = now; draw(shown); } return; }
         if (!busy && Math.abs(aim - shown) > .002) { busy = true; requestAnimationFrame(tick); }
     }
@@ -374,5 +399,14 @@
     if (!still) { (window.requestIdleCallback || function (f) { setTimeout(f, 600); })(function () { var m = measure(); if (m) { keep(m[0], m[1], m[2]); draw(shown); } }, { timeout: 4000 }); }
     addEventListener('scroll', move, { passive: true });
     addEventListener('resize', function () { move(); draw(shown); });
+    // No drawing while the section is off screen; one catch-up frame when it returns.
+    if ('IntersectionObserver' in window) {
+        new IntersectionObserver(function (list) {
+            var was = onStage;
+            onStage = list[0].isIntersecting;
+            if (onStage && !was) { move(); }
+        }, { rootMargin: '20% 0px' }).observe(stage);
+    }
+    progress(shown);
     if (document.fonts && document.fonts.ready) { document.fonts.ready.then(function () { draw(shown); }); }
 })();

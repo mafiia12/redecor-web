@@ -99,6 +99,7 @@
             <noscript><img class="how-still" src="{{ asset('img/how-we-work.webp') }}" width="1600" height="1360" alt=""></noscript>
         @endif
         <ul class="how-caption" aria-hidden="true">@foreach ([1, 2, 3] as $i)<li>{{ copy_text("how.step{$i}_drawing") }}</li>@endforeach</ul>
+        <div class="how-progress" aria-hidden="true"><span class="how-progress-track"><i></i></span><span class="how-progress-n"><b>3</b> / 3</span></div>
     </div>
     <div class="how-text">
         <div class="how-head">

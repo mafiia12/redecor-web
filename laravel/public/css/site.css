@@ -208,12 +208,17 @@ body:not(.over-hero) main { padding-top: var(--bar); }
 .how-stage[data-step="1"] li:nth-child(1), .how-stage[data-step="2"] li:nth-child(2), .how-stage[data-step="3"] li:nth-child(3) { opacity: 1; }
 .how-stage.has-photos::after { content: ""; position: absolute; inset: auto 0 0; height: 30%; background: linear-gradient(to top, rgb(20 14 10 / .7), transparent); }
 .how-stage.has-photos .how-caption { z-index: 1; }
+.how-progress { position: absolute; z-index: 1; inset-block-end: clamp(18px, 2.4vw, 36px); inset-inline-end: var(--gut); display: flex; align-items: center; gap: 12px; font-variant-numeric: lining-nums; }
+.how-progress-track { display: block; width: clamp(72px, 9vw, 132px); height: 2px; background: rgb(247 243 236 / .3); overflow: hidden; }
+.how-progress-track i { display: block; height: 100%; background: var(--brass); transform-origin: left; transform: scaleX(var(--how-p, 1)); }
+[dir="rtl"] .how-progress-track i { transform-origin: right; }
+.how-progress-n b { font-weight: 600; }
 .how-text { padding-inline: clamp(28px, 4.6vw, 84px) var(--gut); }
 .how-head { display: grid; gap: 18px; padding-top: clamp(40px, 9svh, 96px); }
 .how-head .h-section { font-size: clamp(2rem, 4.1vw, 4rem); }
 .how-steps { padding-bottom: 12svh; }
-.how-steps > li { min-height: 74svh; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 clamp(20px, 2vw, 36px); align-content: center; }
-.how-steps > li:first-child { min-height: 62svh; }
+.how-steps > li { min-height: 60svh; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 clamp(20px, 2vw, 36px); align-content: center; }
+.how-steps > li:first-child { min-height: 54svh; }
 .step-n { font: 300 clamp(4rem, 6.6vw, 7rem)/.78 var(--display); font-stretch: 112%; color: var(--brass-text); min-width: .72em; font-variant-numeric: lining-nums; }
 .step-title { font: var(--w-head) clamp(1.5rem, 2.15vw, 2.15rem)/1.18 var(--display); font-stretch: 116%; letter-spacing: -.015em; color: var(--head); margin-bottom: 14px; text-wrap: balance; }
 :lang(ar) .step-title { letter-spacing: 0; line-height: 1.45; }
