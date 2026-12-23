@@ -5,7 +5,7 @@ The website works and looks finished without the items below. Each one is hidden
 ## 1. Deferred by the owner (this development cycle)
 | Item | Status | What happens meanwhile | How to add it later (no developer needed) |
 |---|---|---|---|
-| Project photography and architectural renders | **Deferred by owner** | Projects display as typographic tiles and text pages built from published facts. No fake images, no grey boxes. | /admin → Projects → a project → Photos: upload, choose the cover, mark renders, set full/half layout, add captions EN/AR, set the order. Responsive WebP sizes are generated automatically. For bulk import from the company server, use `tools/import_portfolio.py --images-dir` (README). |
+| Project photography and architectural renders | **Deferred by owner** | Projects display as typographic tiles and text pages built from published facts. No fake images, no grey boxes. | /admin → Projects → a project → Photos: upload, choose the cover, mark renders, set full/half layout, add captions EN/AR, set the order. Responsive WebP sizes are generated automatically. For bulk import from the company server, use `tools/import_portfolio.py --images-dir` ([PREVIOUS_SITE.md](PREVIOUS_SITE.md)). |
 | Site images (home hero, services, how-we-work, divisions, about) | **Deferred** | Those sections render without images | /admin → Site images, one slot each |
 
 ## 2. Pending company information (owner to confirm)
