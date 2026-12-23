@@ -56,7 +56,7 @@ class Backups extends Page implements HasTable
             ->recordActions([
                 Action::make('download')->label('تنزيل')->icon(Heroicon::OutlinedArrowDownTray)->url(fn (array $record) => route('filament.admin.files.backup', $record['name'])),
                 Action::make('restore')->label('استرجاع')->icon(Heroicon::OutlinedArrowUturnLeft)->color('danger')
-                    ->modalDescription('كل محتوى الموقع هيرجع لحالة النسخة دي، والتعديلات اللي بعدها هتختفي. بناخد نسخة من الوضع الحالي الأول عشان تقدر ترجع.')
+                    ->modalDescription('كل محتوى الموقع هيرجع لحالة النسخة دي، والتعديلات اللي بعدها هتختفي. الموافقات كمان بترجع زي ما كانت، فلو عميل سحب موافقته بعد النسخة دي، اسحبها تاني. بناخد نسخة من الوضع الحالي الأول عشان تقدر ترجع.')
                     ->schema([TextInput::make('confirm')->label('اكتب كلمة: استرجاع')->required()->in(['استرجاع'])->validationMessages(['in' => 'اكتب كلمة استرجاع بالظبط.'])])
                     ->action(fn (array $record) => Ui::attempt(function () use ($record) {
                         $path = Backup::find($record['name']) ?? throw new \RuntimeException('النسخة دي مش موجودة.');

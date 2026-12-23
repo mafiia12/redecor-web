@@ -34,7 +34,7 @@
     <div class="scope-head"><h2 class="h-section">{{ copy_text('about.team_title') }}</h2></div>
     <ul class="team">
         @foreach ($team as $m)
-            <li>@if ($m->image)<x-photo :image="$m->image" :alt="$m->t('name')" sizes="240px" :width="480" />@endif<strong>{{ $m->t('name') }}</strong><span>{{ $m->t('title') }}</span></li>
+            <li>@if (SiteData::mayShow($m->image))<x-photo :image="$m->image" :alt="$m->t('name')" sizes="240px" :width="480" />@endif<strong>{{ $m->t('name') }}</strong><span>{{ $m->t('title') }}</span></li>
         @endforeach
     </ul>
 </section>

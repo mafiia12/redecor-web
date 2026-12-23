@@ -43,6 +43,8 @@ class Readiness
         $cron = Cache::get('scheduler_last_run');
         $cronOk = $cron && now()->diffInMinutes($cron, true) < 10;
         $backups = Backup::all();
+        $hero = SiteImage::where('slot', 'home-hero')->value('image_id');
+        $heroWaits = app(PhotoGuard::class)->closed(collect([$hero]))->isNotEmpty();
 
         return [
             'cron' => ['ok' => (bool) $cronOk, 'detail' => $cron ? now()->parse($cron)->diffForHumans() : ''],
@@ -54,7 +56,7 @@ class Readiness
             'media_link' => ['ok' => is_dir(public_path('media')), 'detail' => ''],
             'release' => ['ok' => true, 'detail' => implode(' ', array_filter([Release::info()['version'] ?? null, substr(Release::info()['commit'] ?? '', 0, 7)]))],
             'approvals' => ['ok' => (bool) config('redecor.enforce_approvals'), 'detail' => ''],
-            'home_hero' => ['ok' => SiteImage::where('slot', 'home-hero')->exists(), 'detail' => ''],
+            'home_hero' => ['ok' => $hero && ! $heroWaits, 'detail' => $heroWaits ? __('admin.needs_approval') : ''],
             'virus_scan' => ['ok' => filled(config('redecor.clamav_socket')), 'detail' => ''],
         ];
     }
