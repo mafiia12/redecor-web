@@ -4,12 +4,13 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 class Image extends Model
 {
     protected $guarded = [];
 
-    protected $casts = ['widths' => 'array'];
+    protected $casts = ['widths' => 'array', 'unused_since' => 'datetime'];
 
     protected $attributes = ['widths' => '[]', 'format' => 'webp'];
 
@@ -42,16 +43,21 @@ class Image extends Model
         return $this->height ? $this->width / $this->height : 1.0;
     }
 
-    public function isUsed(): bool
+    /** Moves the files to a new address that nobody has seen. The old one answers 404 from now on. */
+    public function changeAddress(): void
     {
-        $id = $this->id;
-
-        return ProjectImage::where('image_id', $id)->exists()
-            || SiteImage::where('image_id', $id)->exists()
-            || Client::where('logo_image_id', $id)->exists()
-            || Category::where('image_id', $id)->exists()
-            || Service::where('image_id', $id)->orWhere('hero_image_id', $id)->exists()
-            || TeamMember::where('image_id', $id)->exists();
+        $disk = Storage::disk('public');
+        $old = $this->key;
+        $new = bin2hex(random_bytes(16));
+        if (! $disk->directoryExists($old) || ! $disk->move($old, $new)) {
+            return;
+        }
+        try {
+            $this->update(['key' => $new]);
+        } catch (Throwable $e) {
+            $disk->move($new, $old);
+            throw $e;
+        }
     }
 
     protected static function booted(): void

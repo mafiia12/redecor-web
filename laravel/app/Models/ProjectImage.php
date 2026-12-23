@@ -3,12 +3,17 @@
 namespace App\Models;
 
 use App\Models\Concerns\Bilingual;
+use App\Models\Concerns\ShowsPhotos;
+use App\Services\PhotoGuard;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Arr;
 
 class ProjectImage extends Model
 {
-    use Bilingual;
+    use Bilingual, ShowsPhotos;
+
+    protected const PHOTOS = ['image_id'];
 
     public const KINDS = ['render', 'executed'];
 
@@ -44,6 +49,13 @@ class ProjectImage extends Model
         static::saved(function (ProjectImage $p) {
             if ($p->is_cover) {
                 static::where('project_id', $p->project_id)->whereKeyNot($p->id)->where('is_cover', true)->update(['is_cover' => false]);
+            }
+        });
+        static::updated(fn (ProjectImage $p) => AuditLog::record('update', $p, Arr::except($p->getChanges(), ['updated_at', 'sort_order'])));
+        static::deleted(function (ProjectImage $p) {
+            AuditLog::record('delete', $p, ['project_id' => $p->project_id]);
+            if (! Project::publiclyVisible()->whereKey($p->project_id)->exists()) {
+                app(PhotoGuard::class)->dropFromPlaces([$p->image_id]);
             }
         });
     }

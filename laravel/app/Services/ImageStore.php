@@ -20,14 +20,15 @@ class ImageStore
     public function fromPath(string $path, string $originalName = ''): Image
     {
         $sha = hash_file('sha256', $path);
-        if ($existing = Image::where('sha256', $sha)->first()) {
-            return $existing;
+        $image = Image::where('sha256', $sha)->first();
+        if ($image && collect($image->widths)->every(fn ($w) => Storage::disk('public')->exists($image->path($w)))) {
+            return $image;
         }
 
         $gd = $this->read($path);
         $width = imagesx($gd);
         $height = imagesy($gd);
-        $key = bin2hex(random_bytes(16));
+        $key = $image->key ?? bin2hex(random_bytes(16));
 
         $widths = [];
         foreach ($this->targetWidths($width) as $w) {
@@ -35,15 +36,17 @@ class ImageStore
             imagesavealpha($copy, true);
             ob_start();
             imagewebp($copy, null, config('redecor.image.quality'));
-            Storage::disk('public')->put("{$key}/{$w}.webp", ob_get_clean());
+            if (! Storage::disk('public')->put("{$key}/{$w}.webp", ob_get_clean())) {
+                throw new RuntimeException(__('admin.image_disk'));
+            }
             $widths[] = $w;
         }
+        $facts = ['width' => $width, 'height' => $height, 'widths' => $widths, 'format' => 'webp', 'color' => $this->averageColor($gd)];
+        if ($image) {
+            return tap($image)->update($facts);
+        }
 
-        return Image::create([
-            'key' => $key, 'width' => $width, 'height' => $height, 'widths' => $widths,
-            'color' => $this->averageColor($gd), 'sha256' => $sha,
-            'original_name' => mb_substr($originalName ?: basename($path), 0, 255),
-        ]);
+        return Image::create($facts + ['key' => $key, 'sha256' => $sha, 'original_name' => mb_substr($originalName ?: basename($path), 0, 255)]);
     }
 
     /** @return string[] codes for what is weak about this photo (texts under admin.quality in the language files) */

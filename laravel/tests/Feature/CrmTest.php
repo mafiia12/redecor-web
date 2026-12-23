@@ -70,4 +70,15 @@ class CrmTest extends TestCase
         $this->assertStringContainsString('عرض سعر', $sheet->getCell('M2')->getValue());
         $this->assertSame(1, substr_count($this->get('/admin/export/enquiries.csv?status=lost')->streamedContent(), "\n"));
     }
+
+    public function test_deleting_a_request_leaves_a_line_in_the_log_without_personal_data(): void
+    {
+        $this->as($this->user());
+        $this->postJson('/contact', $this->enquiryData())->assertCreated();
+        $enquiry = Enquiry::sole();
+        Livewire::test(ViewEnquiry::class, ['record' => $enquiry->id])->callAction('delete');
+        $this->assertSame(0, Enquiry::count());
+        $line = AuditLog::where(['action' => 'delete', 'entity' => 'Enquiry'])->sole();
+        $this->assertSame(['reference' => $enquiry->reference], $line->changes);
+    }
 }

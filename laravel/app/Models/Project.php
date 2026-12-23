@@ -49,6 +49,16 @@ class Project extends Model
         return $this->belongsTo(Client::class);
     }
 
+    protected function photoIds(): array
+    {
+        return $this->photos()->pluck('image_id')->all();
+    }
+
+    public function publishBlocker(): ?string
+    {
+        return $this->photos()->exists() ? null : __('admin.needs_photos');
+    }
+
     public function photos(): HasMany
     {
         return $this->hasMany(ProjectImage::class)->orderBy('sort_order')->orderBy('id');

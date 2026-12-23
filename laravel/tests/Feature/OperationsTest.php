@@ -9,6 +9,7 @@ use App\Services\Backup;
 use App\Services\Readiness;
 use Database\Seeders\BaseContentSeeder;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
+use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -43,6 +44,13 @@ class OperationsTest extends BaseTestCase
     {
         File::deleteDirectory($this->storage);
         parent::tearDown();
+    }
+
+    /** These tests leave rows behind, so the class that runs next starts with a new database. */
+    public static function tearDownAfterClass(): void
+    {
+        RefreshDatabaseState::$migrated = false;
+        parent::tearDownAfterClass();
     }
 
     public function test_a_full_backup_brings_back_the_database_and_the_photos(): void
@@ -166,7 +174,7 @@ class OperationsTest extends BaseTestCase
     {
         $before = Schema::getColumnListing('projects');
         $all = Schema::getTableListing(schemaQualified: false);
-        Artisan::call('migrate:rollback', ['--step' => 2]);
+        Artisan::call('migrate:rollback', ['--step' => 3]);
         $this->assertNotEquals([$before, $all], [Schema::getColumnListing('projects'), Schema::getTableListing(schemaQualified: false)], 'the later migrations add tables');
         $backup = app(Backup::class)->database();
         Artisan::call('migrate');
@@ -187,5 +195,18 @@ class OperationsTest extends BaseTestCase
         $this->assertSame('After', Setting::get('org_name'));
         app(Backup::class)->restore($backup);
         $this->assertSame('Before', Setting::get('org_name'));
+    }
+
+    public function test_a_database_backup_finds_photos_that_moved_after_it_was_made(): void
+    {
+        $project = $this->live($this->project('Nile Hall'));
+        $image = $project->photos[0]->image;
+        $backup = app(Backup::class)->database();
+        $project->update(['published' => false]);
+        $this->assertNotSame($image->key, $image->fresh()->key);
+
+        app(Backup::class)->restore($backup);
+        $this->assertTrue($project->fresh()->published);
+        $this->assertFileExists($this->storage.'/app/public/'.$image->fresh()->path(480));
     }
 }

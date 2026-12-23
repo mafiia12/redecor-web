@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Projects\RelationManagers;
 
 use App\Filament\Support\Ui;
+use App\Models\AuditLog;
 use App\Models\ProjectImage;
 use App\Services\ImageStore;
 use Filament\Actions\Action;
@@ -25,6 +26,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use RuntimeException;
 use Throwable;
 
 class PhotosRelationManager extends RelationManager
@@ -123,8 +125,11 @@ class PhotosRelationManager extends RelationManager
                 $added++;
             } catch (Throwable $e) {
                 report($e);
-                $refused[] = $name.': '.__('admin.image_broken');
+                $refused[] = $name.': '.($e::class === RuntimeException::class ? $e->getMessage() : __('admin.image_broken'));
             }
+        }
+        if ($added) {
+            AuditLog::record('photos-added', 'ProjectImage', ['project_id' => $project->id, 'added' => $added]);
         }
         Notification::make()->title("اتضاف {$added} صورة")->body(implode("\n", $refused) ?: null)->status($refused ? 'warning' : 'success')->persistent()->send();
     }

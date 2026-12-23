@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\Approvable;
 use App\Models\Concerns\Audited;
+use App\Models\Concerns\ShowsPhotos;
 use App\Support\Visibility;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -12,7 +13,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Client extends Model
 {
-    use Approvable, Audited;
+    use Approvable, Audited, ShowsPhotos;
+
+    protected const PHOTOS = ['logo_image_id'];
 
     public const APPROVAL_SUBJECT = 'client';
 
@@ -27,6 +30,16 @@ class Client extends Model
     public function logo(): BelongsTo
     {
         return $this->belongsTo(Image::class, 'logo_image_id');
+    }
+
+    protected function photoIds(): array
+    {
+        return array_filter([$this->logo_image_id]);
+    }
+
+    public function publishBlocker(): ?string
+    {
+        return $this->logo_image_id ? null : __('admin.needs_logo');
     }
 
     public function projects(): HasMany

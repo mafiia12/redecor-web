@@ -101,6 +101,15 @@ class Ui
         return ['approved' => 'success', 'pending' => 'warning', 'rejected' => 'danger', 'revoked' => 'danger'][$state] ?? 'gray';
     }
 
+    /** Publishing an item that visitors would still not see is refused, with the reason. */
+    private static function publish(Project|Client $record): void
+    {
+        if ($record->permission() === 'approved' && $reason = $record->publishBlocker()) {
+            throw ValidationException::withMessages(['published' => $reason]);
+        }
+        $record->update(['published' => true]);
+    }
+
     public static function publishAction(): Action
     {
         return Action::make('publish')
@@ -110,7 +119,7 @@ class Ui
             ->requiresConfirmation()
             ->authorize('update')
             ->action(fn (Project|Client $record) => self::attempt(
-                fn () => $record->fresh()->update(['published' => ! $record->published]),
+                fn () => $record->published ? $record->fresh()->update(['published' => false]) : self::publish($record->fresh()),
                 $record->published ? 'اتشال من الموقع.' : 'اتنشر على الموقع.',
             ));
     }
@@ -166,15 +175,24 @@ class Ui
             ->schema([...self::approvalFields($subject), Toggle::make('publish')->label('انشرهم على الموقع بعد التسجيل')])
             ->deselectRecordsAfterCompletion()
             ->action(function (Collection $records, array $data) {
-                self::attempt(function () use ($records, $data) {
+                $left = [];
+                self::attempt(function () use ($records, $data, &$left) {
                     foreach ($records as $record) {
                         $record = $record->fresh();
                         self::recordApproval($record, $data);
-                        if ($data['publish'] && $record->permission() === 'approved') {
+                        if (! $data['publish'] || $record->permission() !== 'approved') {
+                            continue;
+                        }
+                        if ($reason = $record->publishBlocker()) {
+                            $left[] = ($record->title_ar ?: $record->title_en ?: $record->name).': '.$reason;
+                        } else {
                             $record->update(['published' => true]);
                         }
                     }
                 }, 'اتسجلت الموافقة لعدد '.$records->count().'.');
+                if ($left) {
+                    Notification::make()->warning()->title('اتسابوا مخفيين')->body(implode("\n", $left))->persistent()->send();
+                }
             });
     }
 
@@ -183,10 +201,10 @@ class Ui
         return BulkAction::make($on ? 'publish' : 'unpublish')->label($on ? 'نشر المحدد' : 'إخفاء المحدد')->icon($on ? Heroicon::OutlinedRocketLaunch : Heroicon::OutlinedEyeSlash)
             ->authorize(fn () => auth()->user()->canEdit())->requiresConfirmation()->deselectRecordsAfterCompletion()
             ->action(function (Collection $records) use ($on) {
-                $ready = $on && config('redecor.enforce_approvals') ? $records->filter(fn ($r) => $r->permission() === 'approved') : $records;
+                $ready = $on ? $records->filter(fn ($r) => (! config('redecor.enforce_approvals') || $r->permission() === 'approved') && ! $r->publishBlocker()) : $records;
                 $ready->each(fn ($r) => $r->update(['published' => $on]));
                 $left = $records->count() - $ready->count();
-                Notification::make()->title(($on ? 'اتنشر ' : 'اتخفى ').$ready->count())->body($left ? "{$left} من غير موافقة، فاتسابوا مخفيين." : null)->status($left ? 'warning' : 'success')->send();
+                Notification::make()->title(($on ? 'اتنشر ' : 'اتخفى ').$ready->count())->body($left ? "{$left} من غير موافقة أو من غير صور، فاتسابوا مخفيين." : null)->status($left ? 'warning' : 'success')->send();
             });
     }
 }

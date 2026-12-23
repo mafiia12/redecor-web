@@ -249,4 +249,21 @@ class PanelContentTest extends TestCase
         $this->expectException(ValidationException::class);
         Redirect::create(['from_path' => '/about', 'to_path' => '/one']);
     }
+
+    public function test_a_project_without_photos_or_a_client_without_a_logo_is_not_called_published(): void
+    {
+        $this->as($this->user('editor'));
+        $empty = $this->project('Empty Hall', photos: 0);
+        $full = $this->project('Full Hall');
+        Livewire::test(ListProjects::class)->selectTableRecords([$empty->id, $full->id])->callAction(TestAction::make('approve')->table()->bulk(), self::APPROVAL + ['publish' => true])->assertHasNoActionErrors();
+        $this->assertSame([false, true], [$empty->fresh()->published, $full->fresh()->published]);
+        Livewire::test(EditProject::class, ['record' => $empty->id])->callAction('publish')->assertNotified(__('admin.needs_photos'));
+        Livewire::test(ListProjects::class)->selectTableRecords([$empty->id])->callAction(TestAction::make('publish')->table()->bulk());
+        $this->assertFalse($empty->fresh()->published);
+
+        $client = Client::create(['name' => 'Harbour Bank']);
+        Livewire::test(ListClients::class)->selectTableRecords([$client->id])->callAction(TestAction::make('approve')->table()->bulk(), ['approval_type' => 'logo_usage_permission', 'publish' => true] + self::APPROVAL);
+        $this->assertFalse((bool) $client->fresh()->published);
+        $this->assertNotSame('admin.needs_photos', __('admin.needs_photos'));
+    }
 }

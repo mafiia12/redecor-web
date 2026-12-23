@@ -18,8 +18,9 @@ class Enquiry extends Model
 
     protected static function booted(): void
     {
-        // Deleting a request removes the visitor's files as well as the row.
+        // Deleting a request removes the visitor's files as well as the row. The log keeps the reference only.
         static::deleting(fn (Enquiry $e) => Storage::disk('local')->delete($e->attachments()->get()->map->storagePath()->all()));
+        static::deleted(fn (Enquiry $e) => AuditLog::record('delete', $e, ['reference' => $e->reference]));
     }
 
     public function assignee(): BelongsTo
