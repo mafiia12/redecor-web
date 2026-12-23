@@ -142,7 +142,7 @@ body:not(.over-hero) main { padding-top: var(--bar); }
     .tile-link:hover .photo, .cat:hover .photo, .service-photo:hover .photo { transform: scale(1.035); }
     .tile-link:hover .tile-more { text-decoration-thickness: 3px; }
 }
-.selected { padding-bottom: var(--space); }
+.selected, .home-clients { padding-bottom: var(--space); }
 .selected-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(40px, 5vw, 80px) var(--gap); }
 .selected-grid .tile { grid-column: span 6; }
 .selected-grid .tile:nth-child(5n + 1) { grid-column: 1 / span 7; }

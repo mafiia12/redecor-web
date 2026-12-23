@@ -35,7 +35,7 @@ The company website in English (`/`) and Arabic (`/ar`), with an Arabic staff pa
 ## Design decisions already made
 
 - Dark is the default look. Light is the visitor's choice.
-- Projects and clients have their own pages and don't appear on the home page. The four services do.
+- Projects and clients have their own pages. The home page also carries a selected-projects section and a client-logo strip, each shown only when approved, published content exists, so the home page never shows an empty proof section.
 - Projects are in four groups: Commercial & Retail, Interior Design, Administrative, Hospitality. Each project shows its design images and its execution photos separately.
 - Staff can edit every sentence, photo, project and office from the panel, without a new release.
 - Effects stay light: the site has to feel fast on an ordinary laptop.

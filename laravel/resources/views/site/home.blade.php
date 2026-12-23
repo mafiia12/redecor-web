@@ -27,7 +27,11 @@
         <h1 class="h-display">{{ copy_text('home.h1') }}</h1>
         <div class="hero-side">
             <p>{{ copy_text('home.sub') }}</p>
-            <a class="btn btn-light" href="{{ lroute('projects') }}">{{ copy_text('home.explore') }}</a>
+            @if ($selected->isNotEmpty())
+                <a class="btn btn-light" href="{{ lroute('projects') }}">{{ copy_text('home.explore') }}</a>
+            @else
+                <a class="btn btn-light" href="{{ lroute('contact') }}">{{ copy_text('nav.plan') }}</a>
+            @endif
         </div>
     </div>
 </section>
@@ -60,6 +64,28 @@
         @endforeach
     </ul>
 </section>
+
+@if ($selected->isNotEmpty())
+<section class="selected wrap" aria-labelledby="selected-title">
+    <div class="head">
+        <h2 class="h-section" id="selected-title">{{ copy_text('home.selected_title') }}</h2>
+        <a class="link" href="{{ lroute('projects') }}">{{ copy_text('home.projects_all') }}</a>
+    </div>
+    <div class="selected-grid">
+        @foreach ($selected as $project)<x-project-tile :project="$project" />@endforeach
+    </div>
+</section>
+@endif
+
+@if ($homeClients->isNotEmpty())
+<section class="home-clients wrap" aria-labelledby="home-clients-title">
+    <div class="head">
+        <h2 class="h-section" id="home-clients-title">{{ copy_text('home.clients_title') }}</h2>
+        <a class="link" href="{{ lroute('clients') }}">{{ copy_text('home.clients_all') }}</a>
+    </div>
+    <x-client-tiles :clients="$homeClients" />
+</section>
+@endif
 
 <section class="how" aria-labelledby="how-title">
     {{-- One room that goes from a floor plan to a finished space as the page scrolls (public/js/room.js).
