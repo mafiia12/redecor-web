@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Models\Project;
 use App\Models\Service;
 use App\Models\Setting;
+use App\Models\SiteImage;
 use App\Services\Backup;
+use App\Services\PhotoGuard;
 use App\Services\Readiness;
 use Database\Seeders\BaseContentSeeder;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
@@ -101,6 +103,13 @@ class OperationsTest extends BaseTestCase
         $this->assertContains('permission', $row['missing']);
         $this->assertFalse($row['ready']);
         $this->assertArrayHasKey('cron', Readiness::system());
+
+        // The opening photo counts only when visitors would really see it.
+        $project = $this->project('Cover Hall');
+        SiteImage::updateOrCreate(['slot' => 'home-hero'], ['image_id' => $project->photos[0]->image_id]);
+        $this->assertFalse(Readiness::system()['home_hero']['ok']);
+        $this->live($project);
+        $this->assertTrue(Readiness::system()['home_hero']['ok']);
     }
 
     public function test_the_health_address_answers_and_visits_are_counted_without_personal_data(): void
@@ -208,5 +217,61 @@ class OperationsTest extends BaseTestCase
         app(Backup::class)->restore($backup);
         $this->assertTrue($project->fresh()->published);
         $this->assertFileExists($this->storage.'/app/public/'.$image->fresh()->path(480));
+    }
+
+    public function test_a_full_backup_keeps_the_list_of_photos_that_moved_since(): void
+    {
+        [$first, $second] = [$this->image(50), $this->image(60)];
+        $first->changeAddress();
+        $backup = app(Backup::class)->full();
+        $old = $second->key;
+        $second->changeAddress();
+        app(Backup::class)->restore($backup);
+
+        $this->assertSame($old, $second->fresh()->key);
+        $this->get('/media/'.$second->fresh()->path(480))->assertOk();
+        $this->get("/media/{$second->key}/480.webp")->assertNotFound();
+        $list = file_get_contents($this->storage.'/app/private/photo-moves.log');
+        $this->assertStringContainsString($first->key, $list);
+        $this->assertStringContainsString("{$old} {$second->key}", $list);
+    }
+
+    public function test_photos_added_after_a_backup_are_closed_when_it_is_put_back_and_open_again_after_an_undo(): void
+    {
+        $backup = app(Backup::class)->database();
+        $image = $this->live($this->project('Later Studio', photos: 1))->photos[0]->image;
+        $this->get('/media/'.$image->path(480))->assertOk();
+
+        $before = app(Backup::class)->restore($backup);
+        $this->assertSame(0, Project::count());
+        $this->assertDirectoryDoesNotExist($this->storage.'/app/public/'.$image->key);
+        $this->get('/media/'.$image->path(480))->assertNotFound();
+
+        $this->travel(10)->days();
+        app(PhotoGuard::class)->nightly();
+        app(Backup::class)->restore($before);
+        $this->get('/media/'.$image->fresh()->path(480))->assertOk();
+        $this->get('/projects/later-studio')->assertOk()->assertSee($image->fresh()->path(480));
+    }
+
+    public function test_photos_that_the_database_does_not_know_are_closed_at_night_and_deleted_later(): void
+    {
+        $known = $this->image(40);
+        $public = $this->storage.'/app/public/';
+        [$old, $fresh] = [str_repeat('a', 32), str_repeat('b', 32)];
+        foreach ([$old => now()->subDays(2), $fresh => now()] as $key => $made) {
+            File::ensureDirectoryExists($public.$key);
+            file_put_contents("{$public}{$key}/480.webp", 'x');
+            touch($public.$key, $made->getTimestamp());
+        }
+        app(PhotoGuard::class)->nightly();
+        $this->assertDirectoryDoesNotExist($public.$old);
+        $this->assertDirectoryExists($public.$fresh, 'an upload may still be on its way');
+        $this->assertDirectoryExists($public.$known->key);
+        $this->assertNotEmpty(glob("{$this->storage}/app/private/*/{$old}/480.webp"));
+
+        $this->travel(20)->days();
+        app(PhotoGuard::class)->nightly();
+        $this->assertEmpty(glob("{$this->storage}/app/private/*/{$old}/480.webp"));
     }
 }

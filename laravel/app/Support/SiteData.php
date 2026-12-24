@@ -6,11 +6,11 @@ use App\Models\Category;
 use App\Models\Image;
 use App\Models\Office;
 use App\Models\Project;
-use App\Models\ProjectImage;
 use App\Models\Service;
 use App\Models\Setting;
 use App\Models\SiteDocument;
 use App\Models\SiteImage;
+use App\Services\PhotoGuard;
 use Illuminate\Support\Collection;
 
 /** Data that several public pages share. Read once per request. */
@@ -64,8 +64,8 @@ class SiteData
     }
 
     /**
-     * A photo taken from a client's project obeys that project's approval, wherever it is used.
-     * Photos that belong to no project are always allowed.
+     * A photo taken from a client's project obeys that project's approval, and a client's logo obeys the client's,
+     * wherever they are used. Photos that belong to neither are always allowed.
      */
     public static function mayShow(?Image $image): bool
     {
@@ -75,11 +75,7 @@ class SiteData
         if (Visibility::previewing()) {
             return true;
         }
-        $hidden = self::once('hidden_images', function () {
-            $open = ProjectImage::whereHas('project', fn ($q) => $q->publiclyVisible())->pluck('image_id')->flip();
-
-            return ProjectImage::pluck('image_id')->reject(fn ($id) => $open->has($id))->flip();
-        });
+        $hidden = self::once('hidden_images', fn () => app(PhotoGuard::class)->closed()->flip());
 
         return ! $hidden->has($image->id);
     }

@@ -2,11 +2,13 @@
 
 namespace App\Services;
 
+use App\Models\Image;
 use Generator;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Throwable;
 use ZipArchive;
@@ -110,7 +112,7 @@ class Backup
             $root = storage_path("app/{$disk}");
             foreach (is_dir($root) ? File::allFiles($root) : [] as $file) {
                 $name = "{$disk}/".str_replace('\\', '/', $file->getRelativePathname());
-                if (str_contains($name, 'livewire-tmp')) {
+                if (str_contains($name, 'livewire-tmp') || str_starts_with($name, 'private/'.PhotoGuard::PARKED)) {
                     continue;
                 }
                 $zip->addFile($file->getPathname(), $name);
@@ -159,12 +161,17 @@ class Backup
             $file = $tmp ? $tmp.'/database.sql.gz' : $path;
             iterator_count($this->statements($file));
             $before = $this->database('before-restore');
+            // The list of moved photos is joined, not replaced: the one in use knows the moves made since this backup.
+            if ($tmp && is_file($list = "{$tmp}/private/".Image::MOVES)) {
+                File::append($list, "\n".Storage::disk('local')->get(Image::MOVES));
+            }
             // Photos first. They only add to what is there, so a full disk stops here with the site as it was.
             foreach ($tmp ? ['public', 'private'] : [] as $disk) {
                 if (is_dir("{$tmp}/{$disk}") && ! File::copyDirectory("{$tmp}/{$disk}", storage_path("app/{$disk}"))) {
                     throw new RuntimeException(__('admin.restore.files'));
                 }
             }
+            $failed = null;
             try {
                 $this->load($file);
                 Artisan::call('migrate', ['--force' => true]);
@@ -172,9 +179,14 @@ class Backup
             } catch (Throwable $e) {
                 report($e);
                 $this->load($before);
-                throw new RuntimeException(__('admin.restore.undone'), previous: $e);
+                $failed = $e;
             } finally {
                 Cache::flush();
+            }
+            // Photos that this database does not know, such as those added since the backup, must not stay open to visitors.
+            rescue(fn () => app(PhotoGuard::class)->park());
+            if ($failed) {
+                throw new RuntimeException(__('admin.restore.undone'), previous: $failed);
             }
         } finally {
             if ($tmp) {

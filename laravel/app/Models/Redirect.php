@@ -51,8 +51,12 @@ class Redirect extends Model
     private static function local(string $target): ?string
     {
         $host = parse_url($target, PHP_URL_HOST);
+        if ($host !== null && ! in_array(bare_host($host), [bare_host(parse_url((string) config('app.url'), PHP_URL_HOST)), bare_host(config('redecor.primary_host'))], true)) {
+            return null;
+        }
 
-        return $host === null || in_array($host, [parse_url((string) config('app.url'), PHP_URL_HOST), config('redecor.primary_host')], true) ? static::clean($target) : null;
+        // The very first site numbered its projects. SiteController::project sends those to the list.
+        return preg_replace('#^((/ar)?/projects)/\d+$#', '$1', static::clean($target));
     }
 
     protected static function booted(): void

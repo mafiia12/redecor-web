@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\Approvable;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\ShowsPhotos;
+use App\Services\PhotoGuard;
 use App\Support\Visibility;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -78,9 +79,15 @@ class Client extends Model
 
     protected static function booted(): void
     {
-        // A deleted client must not come back as plain text on the pages of their projects.
+        // A deleted client must not come back as plain text on the pages of their projects, however the name was typed there.
         static::deleting(function (Client $c) {
-            $c->projects()->where('client_name', $c->name)->update(['client_name' => '']);
+            $c->projects()->update(['client_name' => '']);
+        });
+        // Nothing would tie the old logo to the missing approval any more, so it leaves the other places that use it.
+        static::updated(function (Client $c) {
+            if ($c->wasChanged('logo_image_id') && ! $c->isPublic()) {
+                app(PhotoGuard::class)->dropFromPlaces([$c->getOriginal('logo_image_id')]);
+            }
         });
     }
 }

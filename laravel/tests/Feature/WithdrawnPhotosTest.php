@@ -8,9 +8,12 @@ use App\Filament\Resources\Projects\RelationManagers\PhotosRelationManager;
 use App\Models\Approval;
 use App\Models\AuditLog;
 use App\Models\Category;
+use App\Models\Client;
 use App\Models\Image;
 use App\Models\Service;
+use App\Models\Setting;
 use App\Models\SiteImage;
+use App\Models\TeamMember;
 use App\Services\ImageStore;
 use App\Services\PhotoGuard;
 use Filament\Actions\Testing\TestAction;
@@ -170,12 +173,59 @@ class WithdrawnPhotosTest extends TestCase
         Storage::disk('local')->assertExists('photo-moves.log');
     }
 
-    public function test_a_deleted_client_does_not_stay_as_text_on_a_project(): void
+    public function test_a_logo_leaves_every_place_when_its_client_says_no(): void
     {
         $client = $this->client();
-        $project = $this->live($this->project('Open House', ['client_id' => $client->id, 'client_name' => $client->name]));
+        $logo = $client->logo;
+        SiteImage::updateOrCreate(['slot' => 'home-hero'], ['image_id' => $logo->id]);
+        Service::first()->update(['image_id' => $logo->id]);
+        $this->get('/')->assertOk()->assertDontSee($logo->key);
+
+        $this->live($client);
+        $this->get('/')->assertOk()->assertSee($logo->refresh()->key);
+        $path = $logo->path($logo->widths[0]);
+        Approval::record($client->fresh(), Client::REQUIRED_APPROVAL, 'revoked');
+        $this->assertMoved($path, $logo);
+        foreach (['/', '/ar', '/services', '/clients'] as $page) {
+            $this->get($page)->assertOk()->assertDontSee($logo->fresh()->key);
+        }
+
+        SiteImage::updateOrCreate(['slot' => 'home-services'], ['image_id' => $logo->id]);
+        $client->fresh()->update(['logo_image_id' => null]);
+        $this->get('/')->assertOk()->assertDontSee($logo->fresh()->key);
+        $this->assertSame([0, null], [SiteImage::where('image_id', $logo->id)->count(), Service::first()->image_id]);
+    }
+
+    public function test_a_photo_that_an_approved_project_shows_stays_open_when_it_is_also_a_logo(): void
+    {
+        $project = $this->live($this->project('Nile Hall'));
+        $image = $project->photos[0]->image;
+        $client = $this->client();
+        $client->update(['logo_image_id' => $image->id]);
+        SiteImage::updateOrCreate(['slot' => 'home-hero'], ['image_id' => $image->id]);
         $client->delete();
-        $this->assertSame(['', null], [$project->fresh()->client_name, $project->fresh()->client_id]);
-        $this->get('/projects/open-house')->assertOk()->assertDontSee('Harbour Bank');
+        $this->assertSame($image->key, $image->fresh()->key);
+        $this->get('/')->assertOk()->assertSee($image->key);
+    }
+
+    public function test_the_team_does_not_show_a_photo_of_a_hidden_project(): void
+    {
+        Setting::put('show_team', true);
+        $project = $this->project('Secret Hall');
+        TeamMember::create(['name_en' => 'Mona Adel', 'name_ar' => 'منى عادل', 'image_id' => $project->photos[0]->image_id, 'is_visible' => true]);
+        $this->get('/about')->assertOk()->assertSee('Mona Adel')->assertDontSee($project->photos[0]->image->key);
+        $this->live($project);
+        $this->get('/about')->assertOk()->assertSee($project->photos[0]->image->fresh()->key);
+    }
+
+    public function test_a_deleted_client_does_not_stay_as_text_on_a_project(): void
+    {
+        foreach (['Harbour Bank', 'بنك الميناء', 'HARBOUR bank, Cairo'] as $i => $text) {
+            $client = $this->client();
+            $project = $this->live($this->project("Open House {$i}", ['client_id' => $client->id, 'client_name' => $text]));
+            $client->delete();
+            $this->assertSame(['', null], [$project->fresh()->client_name, $project->fresh()->client_id]);
+            $this->get("/ar/projects/open-house-{$i}")->assertOk()->assertDontSee($text);
+        }
     }
 }
