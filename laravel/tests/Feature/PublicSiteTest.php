@@ -94,16 +94,31 @@ class PublicSiteTest extends TestCase
         $this->get('/ar/clients')->assertSee('بنك الميناء');
     }
 
-    public function test_projects_and_clients_have_their_own_pages_and_stay_off_the_home_page(): void
+    public function test_approved_projects_and_clients_prove_themselves_on_the_home_page(): void
     {
         $this->live($this->project('Open House'));
         $this->live($this->client());
 
-        foreach (['/', '/ar'] as $home) {
-            $this->get($home)->assertOk()->assertDontSee('Open House')->assertDontSee('/projects/open-house')->assertDontSee('Harbour Bank')->assertDontSee('بنك الميناء');
-        }
+        $this->get('/')->assertOk()->assertSee('Open House')->assertSee('/projects/open-house')->assertSee('Harbour Bank');
+        $this->get('/ar')->assertOk()->assertSee('Open House')->assertSee('بنك الميناء');
         $this->get('/projects')->assertSee('Open House');
         $this->get('/clients')->assertSee('Harbour Bank');
+    }
+
+    public function test_home_proof_sections_and_the_explore_button_wait_for_approved_work(): void
+    {
+        // Nothing approved yet: no empty sections, and the hero asks for a project instead of an empty gallery.
+        $this->get('/')->assertOk()
+            ->assertDontSee('id="selected-title"', false)
+            ->assertDontSee('id="home-clients-title"', false)
+            ->assertDontSee('Explore our work')
+            ->assertSee('Plan a project');
+
+        $this->live($this->project('Open House'));
+        $this->get('/')->assertOk()
+            ->assertSee('id="selected-title"', false)
+            ->assertDontSee('id="home-clients-title"', false)
+            ->assertSee('Explore our work');
     }
 
     public function test_a_page_reads_its_texts_and_settings_from_the_database_only_once(): void

@@ -35,6 +35,7 @@
 <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="32x32">
 <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
 <link rel="preload" href="{{ asset($locale === 'ar' ? 'fonts/alexandria-ar.woff2' : 'fonts/archivo.woff2') }}" as="font" type="font/woff2" crossorigin>
+@if ($locale === 'ar')<link rel="preload" href="{{ asset('fonts/plex-ar-400.woff2') }}" as="font" type="font/woff2" crossorigin>@endif
 @stack('head')
 <link rel="stylesheet" href="{{ $v('css/site.css') }}">
 <script nonce="{{ request()->attributes->get('csp_nonce') }}">document.documentElement.className='js';try{if(localStorage.getItem('look')==='light')document.documentElement.dataset.theme='light'}catch(e){}</script>
@@ -54,7 +55,8 @@
     <a class="brand" href="{{ lroute('home') }}"><x-logo :title="copy_text('brand')" /></a>
     <div class="bar-end">
         <a class="lang" href="{{ $seo->urls[$other] }}" lang="{{ $other }}" hreflang="{{ $other }}"><span aria-hidden="true">{{ copy_text('nav.language') }}</span><span class="sr-only">{{ copy_text('nav.language_label') }}</span></a>
-        <a class="bar-cta" href="{{ lroute('contact') }}">{{ copy_text('nav.plan') }}</a>
+        <button class="bar-theme" type="button" data-theme-toggle aria-label="{{ copy_text('nav.theme') }}"><x-glyph name="theme" /></button>
+        <a class="bar-cta" href="{{ lroute('contact') }}"><span class="cta-full">{{ copy_text('nav.plan') }}</span><span class="cta-short">{{ copy_text('nav.plan_short') }}</span></a>
     </div>
 </header>
 

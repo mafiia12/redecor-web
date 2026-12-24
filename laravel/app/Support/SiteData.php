@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Category;
+use App\Models\Client;
 use App\Models\Image;
 use App\Models\Office;
 use App\Models\Project;
@@ -143,6 +144,20 @@ class SiteData
         $executed?->loadMissing('image');
 
         return $render && $executed ? compact('project', 'render', 'executed') : null;
+    }
+
+    /** Up to five published, approved projects for the home page, featured ones first. Empty until real work is approved. */
+    public static function selectedProjects(): Collection
+    {
+        return self::once('selected_projects', fn () => Project::visible()->ordered()->withCover()->get()
+            ->filter(fn (Project $p) => $p->cover())
+            ->sortByDesc('featured')->take(5)->values());
+    }
+
+    /** Approved client logos for the home page strip. Empty until a logo permission is recorded. */
+    public static function homeClients(): Collection
+    {
+        return self::once('home_clients', fn () => Client::visible()->with('logo')->orderBy('sort_order')->limit(12)->get());
     }
 
     public static function stats(): array

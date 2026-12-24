@@ -18,7 +18,7 @@ class SiteController extends Controller
 {
     public function home()
     {
-        // Projects and clients are not shown here: each has its own page. Only the opening photo may come from a project.
+        // Selected projects and client logos appear here only once approved and published; each keeps its own page too.
         $hero = SiteData::slot('home-hero');
         $fallback = $hero ? null : Project::visible()->ordered()->withCover()->get()->sortByDesc('featured')->first(fn ($p) => $p->cover())?->cover();
 
@@ -27,6 +27,8 @@ class SiteController extends Controller
             'hero' => $hero,
             'heroMobile' => SiteData::slot('home-hero-mobile'),
             'heroFallback' => $fallback,
+            'selected' => SiteData::selectedProjects(),
+            'homeClients' => SiteData::homeClients(),
         ]);
     }
 
